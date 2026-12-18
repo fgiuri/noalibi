@@ -88,14 +88,28 @@ tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
 .box label{display:block;margin:10px 0 4px;color:var(--mute);font-size:14px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .big{font-size:22px;font-weight:800;color:var(--brass)}
+#rules{position:fixed;inset:0;background:#000b;z-index:60;display:grid;place-items:center;padding:16px}
+#rules[hidden]{display:none}
+#rules .box{width:min(760px,100%);max-height:92vh;position:relative;padding:0}
+#rules .hd{position:sticky;top:0;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #24413f}
+#rules .bd{padding:4px 20px 24px}
+#rules h3{color:var(--brass);font-size:22px;margin:22px 0 6px}
+#rules p,#rules li{color:var(--ink);font-size:16px;max-width:68ch}
+#rules ul,#rules ol{padding-left:22px;margin:6px 0}
+#rules li{margin:4px 0}
+#rules .ex{background:#0d1a1c;border-left:3px solid var(--brass);padding:10px 14px;border-radius:8px;color:var(--mute)}
+#rules .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+#rules .grid3 div{background:#0d1a1c;border-radius:10px;padding:10px 12px;font-size:14px}
+#rules .grid3 b{display:block;color:var(--brass);margin-bottom:4px}
+.hbtn{margin-left:auto}
 </style>
-<header><h1>Delitto a Villa Corvo</h1><p>Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?</p></header>
+<header><h1>Delitto a Villa Corvo</h1><p>Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?</p><button class="hbtn" data-rules>Come si gioca</button></header>
 
 <section id="lobby">
  <div class="card" id="start">
   <h3>Gioca con gli amici</h3>
   <div class="field"><label for="nm">Il tuo nome</label><input id="nm" maxlength="16" autocomplete="nickname" placeholder="Es. Francesco"></div>
-  <div class="btns"><button class="pri" id="host">Crea una partita</button></div>
+  <div class="btns"><button class="pri" id="host">Crea una partita</button><button data-rules>Leggi le regole</button></div>
   <div class="field" style="margin-top:18px"><label for="cd">Oppure entra con il codice di un amico</label>
    <div class="join"><input id="cd" maxlength="5" autocomplete="off" placeholder="Codice" style="text-transform:uppercase"><button id="join">Entra</button></div></div>
   <p class="st" id="st0"></p>
@@ -111,10 +125,65 @@ tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
 <div class="card"><h3>Giocatori</h3><div class="players" id="plist"></div></div>
 <div class="card"><h3>Cronaca</h3><div id="log"></div></div>
 <div class="card"><h3>Taccuino</h3><p style="margin:0;color:var(--mute);font-size:13px">Tocca il pulsante per segnare: ✗ escluso, ? sospetto, ✓ certo.</p><table id="ntab"></table></div>
-<div class="card"><h3>Regole in breve</h3><p style="margin:0;font-size:14px;color:var(--mute)">Una carta sospetto, una arma e una stanza sono nella busta. Tira i dadi e muoviti nei corridoi fino al numero ottenuto (niente diagonali, niente caselle occupate); per entrare in una stanza basta raggiungere una porta (bordo rosso). Dalle stanze d'angolo puoi usare il passaggio segreto al posto dei dadi. Entrato in una stanza fai un'ipotesi: sospettato e arma vengono spostati lì e i giocatori dopo di te, in ordine, devono mostrarti una carta che la smentisce. Chi viene spostato da un'ipotesi può farne una dalla stessa stanza al turno dopo. L'accusa si fa nel proprio turno, una sola volta: giusta vinci, sbagliata sei eliminato ma continui a mostrare carte.</p></div>
+<div class="card"><h3>Regole in breve</h3><div class="btns" style="margin:0 0 10px"><button data-rules>Regole complete</button></div><p style="margin:0;font-size:14px;color:var(--mute)">Una carta sospetto, una arma e una stanza sono nella busta. Tira i dadi e muoviti nei corridoi fino al numero ottenuto (niente diagonali, niente caselle occupate); per entrare in una stanza basta raggiungere una porta (bordo rosso). Dalle stanze d'angolo puoi usare il passaggio segreto al posto dei dadi. Entrato in una stanza fai un'ipotesi: sospettato e arma vengono spostati lì e i giocatori dopo di te, in ordine, devono mostrarti una carta che la smentisce. Chi viene spostato da un'ipotesi può farne una dalla stessa stanza al turno dopo. L'accusa si fa nel proprio turno, una sola volta: giusta vinci, sbagliata sei eliminato ma continui a mostrare carte.</p></div>
 </aside>
 </main>
 <div id="modal" hidden></div>
+<div id="rules" hidden role="dialog" aria-modal="true" aria-labelledby="rt"><div class="box"><div class="hd"><h2 id="rt" style="margin:0">Come si gioca</h2><button data-close>Chiudi</button></div><div class="bd">
+<h3>Lo scopo</h3>
+<p>Il conte Corvo è stato ucciso nella sua villa. All'inizio della partita tre carte vengono nascoste nella <b>busta</b> al centro del tabellone: <b>chi</b> è stato (un sospettato), <b>con cosa</b> (un'arma) e <b>dove</b> (una stanza). Vince il primo giocatore che indovina con un'accusa tutte e tre le carte.</p>
+<h3>Le carte</h3>
+<div class="grid3"><div><b>6 sospettati</b>Contessa Rubini (rosso), Generale Doria (giallo), Tata Candida (bianco), Avv. Verdelli (verde), Duchessa Azzurra (blu), Prof. Viola (viola).</div><div><b>6 armi</b>Candeliere, Pugnale, Tubo di piombo, Rivoltella, Corda, Chiave inglese.</div><div><b>9 stanze</b>Studio, Ingresso, Salotto, Biblioteca, Sala da pranzo, Sala biliardo, Serra, Sala da ballo, Cucina.</div></div>
+<h3>Preparazione</h3>
+<p>Il gioco pesca a caso una carta per tipo e la mette nella busta. Le altre 18 carte vengono distribuite tra i giocatori: alcuni possono averne una in più. <b>Le carte che hai in mano non sono nella busta</b>, quindi puoi già escluderle: le trovi nel riquadro «Le tue carte» e sono già segnate nel taccuino. Ogni pedina parte dalla sua casella colorata sul bordo e le armi sono sparse nelle stanze. Inizia il primo personaggio in ordine (rosso), poi si prosegue sempre nello stesso giro.</p>
+<h3>Il tuo turno</h3>
+<ol>
+<li><b>Muoviti.</b> Hai tre modi:
+ <ul>
+ <li><b>Tira i dadi</b>: puoi fare fino al numero uscito, solo in orizzontale o in verticale, sulle caselle del corridoio. Non puoi passare sopra un'altra pedina. Il gioco ti illumina le caselle e le stanze che puoi raggiungere: toccane una.</li>
+ <li><b>Passaggio segreto</b>: se sei in una stanza d'angolo puoi saltare direttamente in quella opposta senza tirare i dadi (Studio ↔ Cucina, Salotto ↔ Serra).</li>
+ <li><b>Resta dove sei</b>: solo se un altro giocatore ti ha trascinato in quella stanza con la sua ipotesi. In quel caso puoi fare subito un'ipotesi lì.</li>
+ </ul></li>
+<li><b>Entrare in una stanza.</b> Le porte sono le caselle con il bordo rosso. Per entrare basta raggiungere la porta: non serve il numero esatto. Non puoi rientrare nella stessa stanza da cui sei partito in quel turno.</li>
+<li><b>Fai un'ipotesi</b>, se sei appena entrato in una stanza (vedi sotto).</li>
+<li><b>Accusa</b>, se pensi di sapere la soluzione. Oppure premi <b>Fine turno</b>.</li>
+</ol>
+<h3>L'ipotesi</h3>
+<p>Quando entri in una stanza puoi ipotizzare: «È stato <i>questo sospettato</i>, con <i>quest'arma</i>, in <b>questa stanza</b>». La stanza è sempre quella in cui ti trovi. Puoi nominare qualunque sospettato e qualunque arma, anche il tuo personaggio o carte che hai in mano. La pedina del sospettato e l'arma vengono spostate nella tua stanza.</p>
+<p>Poi tocca agli altri <b>smentire</b>, uno alla volta, a partire dal giocatore dopo di te:</p>
+<ul>
+<li>se ha almeno una delle tre carte nominate, <b>deve</b> mostrartene una (se ne ha più di una sceglie lui quale). Solo tu la vedi. Gli altri sanno solo che ti ha mostrato una carta, non quale;</li>
+<li>se non ne ha nessuna lo dice, e tocca al giocatore successivo;</li>
+<li>appena qualcuno ti mostra una carta, l'ipotesi finisce.</li>
+</ul>
+<p>Se <b>nessuno</b> può smentire, le tre carte sono nella busta oppure sono in mano tua: è un indizio fortissimo.</p>
+<div class="ex">Esempio: sei in Cucina e ipotizzi «Generale Doria con la Corda in Cucina». Il giocatore dopo di te non ha nessuna delle tre carte. Il secondo ha la Corda e te la mostra. Ora sai che la Corda non è l'arma del delitto. Doria e la Cucina sono ancora in gioco.</div>
+<h3>Il taccuino</h3>
+<p>Le tue carte e quelle che ti vengono mostrate si segnano da sole come escluse. Puoi aggiungere i tuoi segni: <b>✗</b> escluso, <b>?</b> sospetto, <b>✓</b> certo. Il segno resta salvato sul tuo dispositivo.</p>
+<p>Guarda anche le ipotesi degli altri nella cronaca: se un giocatore non riesce a smentire un'ipotesi, non ha nessuna delle tre carte. Se uno smentisce, ne ha almeno una. Incrociando queste informazioni si scopre molto più in fretta.</p>
+<h3>L'accusa</h3>
+<p>Puoi accusare in qualsiasi momento del tuo turno, da qualunque punto del tabellone: scegli sospettato, arma e stanza (anche diversa da quella in cui sei). Ogni giocatore può accusare <b>una sola volta</b>.</p>
+<ul>
+<li><b>Se è giusta</b> vinci e la soluzione viene mostrata a tutti.</li>
+<li><b>Se è sbagliata</b> sei eliminato: non giochi più i tuoi turni, ma devi continuare a mostrare le carte quando qualcuno fa un'ipotesi. La soluzione resta segreta.</li>
+</ul>
+<p>Se tutti sbagliano l'accusa, il mistero resta irrisolto e viene rivelata la soluzione.</p>
+<h3>Giocare online con gli amici</h3>
+<ol>
+<li>Chi organizza preme <b>Crea una partita</b> e manda agli altri il codice di 5 lettere o il link d'invito.</li>
+<li>Gli amici scrivono il loro nome, inseriscono il codice e premono <b>Entra</b>.</li>
+<li>Ognuno sceglie il personaggio. Servono almeno 3 giocatori, al massimo 6: chi organizza può aggiungere giocatori del computer.</li>
+<li>Chi organizza preme <b>Inizia la partita</b>.</li>
+</ol>
+<p>Chi crea la partita deve tenere la pagina aperta fino alla fine. Se un amico perde la connessione, il computer gioca al posto suo: può rientrare ricaricando la pagina con lo stesso nome e lo stesso codice.</p>
+<h3>Consigli</h3>
+<ul>
+<li>Nomina nelle ipotesi anche carte che hai in mano: nessuno può mostrartele, quindi capisci meglio quale delle altre due ha l'avversario.</li>
+<li>Scegli le stanze che non hai ancora escluso: così ogni ipotesi ti dà informazioni anche sulla stanza.</li>
+<li>Non accusare se hai ancora un dubbio: un errore ti toglie dalla partita.</li>
+</ul>
+</div></div></div>
+
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -548,6 +617,10 @@ document.addEventListener('click',e=>{
  else if(k==='acc')openAccuse();
  else send({type:k})});
 
+const RU=$('rules');let ruBack=null;
+document.addEventListener('click',e=>{if(e.target.closest('[data-rules]')){ruBack=document.activeElement;RU.hidden=false;RU.querySelector('[data-close]').focus();return}
+ if(e.target.closest('[data-close]')||e.target===RU){RU.hidden=true;ruBack&&ruBack.focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!RU.hidden){RU.hidden=true;ruBack&&ruBack.focus()}});
 /* avvio */
 $('nm').value=lsGet('vc-name')||'';
 const qp=new URLSearchParams(location.search).get('p');if(qp){$('cd').value=qp.toUpperCase().slice(0,5);st0('Scrivi il tuo nome e premi Entra.')}
