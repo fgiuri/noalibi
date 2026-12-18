@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delitto a Villa Corvo</title>
+<meta name="claude:search" content="Gioco investigativo da tavolo in stile Cluedo, giocabile online con gli amici tramite un codice partita oppure contro avversari del computer. Si tirano i dadi, ci si muove nelle stanze di una villa, si formulano ipotesi su colpevole, arma e stanza e si fa l'accusa finale. Tabellone a griglia con stanze, passaggi segreti e taccuino dell'investigatore.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1d1f;--panel:#16292c;--ink:#efe6d2;--mute:#a9b5ad;--brass:#f0b43c;--red:#d8434b;--tile:#d8c8a0;--tile2:#cdbb8f;--room:#7a4a33;--room2:#5e3726}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Limelight,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #3c5a5e;background:#20393d;color:var(--ink);cursor:pointer;font-weight:600}
+button:hover{background:#2a4a4f}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button.pri{background:var(--brass);color:#1b1206;border-color:var(--brass)}button.pri:hover{background:#ffc657}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+select,input{min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;background:#0d1a1c;color:var(--ink);border:1px solid #3c5a5e;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:18px 16px 8px;max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(32px,5vw,48px);color:var(--brass)}
+header p{margin:0;color:var(--mute)}
+#lobby{max-width:640px;margin:0 auto;padding:8px 16px 40px}
+#lobby .card{margin-bottom:14px}
+.code{font-family:Limelight,serif;font-size:clamp(40px,10vw,64px);letter-spacing:.08em;color:var(--brass);line-height:1}
+.seat{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,190px) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #24413f}
+.seat:last-child{border:0}
+.seat small{color:var(--mute)}
+.field{display:grid;gap:6px;margin:10px 0}
+.field label{color:var(--mute);font-size:14px}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.st{color:var(--mute);font-size:14px;margin:8px 0 0}
+.st.err{color:#ff9aa0}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:18px;max-width:1240px;margin:0 auto;padding:8px 16px 32px}
+main[hidden],#lobby[hidden]{display:none}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+#board{position:relative;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:repeat(25,minmax(0,1fr));aspect-ratio:24/25;width:100%;max-width:720px;margin:0 auto;background:#2a1a12;border:6px solid #3a2416;border-radius:12px;box-shadow:0 20px 50px #0008;user-select:none}
+.c{background:var(--tile);border:1px solid #b9a679;position:relative}
+.c:nth-child(odd){background:var(--tile2)}
+.c.door::after{content:"";position:absolute;background:var(--red);z-index:2}
+.c.d-u::after{top:-2px;left:15%;right:15%;height:4px}.c.d-d::after{bottom:-2px;left:15%;right:15%;height:4px}
+.c.d-l::after{left:-2px;top:15%;bottom:15%;width:4px}.c.d-r::after{right:-2px;top:15%;bottom:15%;width:4px}
+.c.hl{background:#ffd877;box-shadow:inset 0 0 0 2px var(--brass);cursor:pointer;animation:pulse 1.2s infinite alternate}
+@keyframes pulse{to{background:#ffe9b0}}
+.room{background:repeating-linear-gradient(90deg,var(--room) 0 12px,var(--room2) 12px 13px);border:2px solid #2c1810;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;overflow:hidden;position:relative}
+.room b{font-family:Limelight,serif;font-weight:400;font-size:clamp(9px,1.6vw,15px);color:#ffe9c2;text-align:center;line-height:1;text-shadow:0 1px 2px #000}
+.room.hl{outline:4px solid var(--brass);outline-offset:-4px;cursor:pointer;filter:brightness(1.25)}
+.room .pass{position:absolute;font-size:clamp(7px,1vw,10px);color:#ffd9a0;padding:1px 4px;background:#0006;border-radius:4px}
+.toks,.weps{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.wep{font-size:clamp(7px,1vw,10px);background:#f4ead2;color:#3a2416;border-radius:3px;padding:0 3px;line-height:1.4;font-weight:800}
+.tok{width:clamp(10px,2.6vw,22px);aspect-ratio:1;border-radius:50%;border:2px solid #1a0d07;box-shadow:0 2px 3px #0009;display:grid;place-items:center;font-size:clamp(6px,1.1vw,11px);font-weight:800;color:#111;z-index:3}
+.cell-tok{z-index:4;pointer-events:none;width:80%;height:80%;align-self:center;justify-self:center}
+.tok.me{outline:2px solid var(--brass);outline-offset:1px}
+.centre{grid-column:10/15;grid-row:9/16;background:#132326;border:3px solid var(--brass);display:grid;place-items:center;text-align:center;color:var(--brass)}
+.centre h2{font-size:clamp(14px,3vw,30px)}.centre small{display:block;color:var(--mute);font-size:clamp(8px,1.2vw,12px)}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:14px;border:1px solid #24413f}
+.card h3{font-size:20px;color:var(--brass);margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.who{display:flex;align-items:center;gap:8px;font-weight:800}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid #000;flex:none}
+.dice{display:flex;gap:6px}.die{width:40px;height:40px;border-radius:8px;background:#f4ead2;color:#1a0d07;display:grid;place-items:center;font-weight:800;font-size:20px}
+#msg{color:var(--mute);margin:8px 0}
+#log{max-height:240px;overflow:auto;font-size:14px;display:flex;flex-direction:column;gap:6px;padding-right:4px}
+#log div{border-left:3px solid #3c5a5e;padding-left:8px}#log div.me{border-color:var(--brass)}
+.hand{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:8px;padding:4px 10px;font-size:14px;font-weight:700;background:#0d1a1c;border:1px solid #3c5a5e}
+.chip.s{border-color:#d8434b}.chip.w{border-color:#f0b43c}.chip.r{border-color:#4fa38f}
+#ntab{width:100%;border-collapse:collapse;font-size:14px}
+#ntab td{padding:4px 6px;border-bottom:1px solid #24413f}
+#ntab th{text-align:left;font-family:Limelight,serif;font-weight:400;color:var(--brass);padding:10px 6px 2px}
+#ntab td.k{color:var(--mute);font-size:13px}
+#ntab button{min-height:34px;width:44px;padding:0}
+tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
+.players{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.players .on{color:var(--brass)}.players .out{opacity:.45;text-decoration:line-through}
+#modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:50}
+#modal[hidden]{display:none}
+.box{background:var(--panel);border:2px solid var(--brass);border-radius:16px;padding:20px;width:min(520px,100%);max-height:92vh;overflow:auto}
+.box h2{color:var(--brass);font-size:28px;margin-bottom:10px}
+.box label{display:block;margin:10px 0 4px;color:var(--mute);font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.big{font-size:22px;font-weight:800;color:var(--brass)}
+</style>
+<header><h1>Delitto a Villa Corvo</h1><p>Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?</p></header>
+
+<section id="lobby">
+ <div class="card" id="start">
+  <h3>Gioca con gli amici</h3>
+  <div class="field"><label for="nm">Il tuo nome</label><input id="nm" maxlength="16" autocomplete="nickname" placeholder="Es. Francesco"></div>
+  <div class="btns"><button class="pri" id="host">Crea una partita</button></div>
+  <div class="field" style="margin-top:18px"><label for="cd">Oppure entra con il codice di un amico</label>
+   <div class="join"><input id="cd" maxlength="5" autocomplete="off" placeholder="Codice" style="text-transform:uppercase"><button id="join">Entra</button></div></div>
+  <p class="st" id="st0"></p>
+ </div>
+ <div class="card" id="room" hidden></div>
+</section>
+
+<main hidden>
+<section><div id="board" aria-label="Tabellone"></div></section>
+<aside>
+<div class="card" id="turn"></div>
+<div class="card"><h3>Le tue carte</h3><div class="hand" id="hand"></div></div>
+<div class="card"><h3>Giocatori</h3><div class="players" id="plist"></div></div>
+<div class="card"><h3>Cronaca</h3><div id="log"></div></div>
+<div class="card"><h3>Taccuino</h3><p style="margin:0;color:var(--mute);font-size:13px">Tocca il pulsante per segnare: ✗ escluso, ? sospetto, ✓ certo.</p><table id="ntab"></table></div>
+<div class="card"><h3>Regole in breve</h3><p style="margin:0;font-size:14px;color:var(--mute)">Una carta sospetto, una arma e una stanza sono nella busta. Tira i dadi e muoviti nei corridoi fino al numero ottenuto (niente diagonali, niente caselle occupate); per entrare in una stanza basta raggiungere una porta (bordo rosso). Dalle stanze d'angolo puoi usare il passaggio segreto al posto dei dadi. Entrato in una stanza fai un'ipotesi: sospettato e arma vengono spostati lì e i giocatori dopo di te, in ordine, devono mostrarti una carta che la smentisce. Chi viene spostato da un'ipotesi può farne una dalla stessa stanza al turno dopo. L'accusa si fa nel proprio turno, una sola volta: giusta vinci, sbagliata sei eliminato ma continui a mostrare carte.</p></div>
+</aside>
+</main>
+<div id="modal" hidden></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+/* ================= dati ================= */
+const W=24,H=25,DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
+const ROOMS=[
+ {id:'studio',n:'Studio',x:0,y:0,w:7,h:4},
+ {id:'ingresso',n:'Ingresso',x:9,y:0,w:6,h:7},
+ {id:'salotto',n:'Salotto',x:17,y:0,w:7,h:6},
+ {id:'biblio',n:'Biblioteca',x:0,y:6,w:7,h:5},
+ {id:'pranzo',n:'Sala da pranzo',x:16,y:9,w:8,h:7},
+ {id:'biliardo',n:'Sala biliardo',x:0,y:12,w:6,h:5},
+ {id:'serra',n:'Serra',x:0,y:19,w:6,h:6},
+ {id:'ballo',n:'Sala da ballo',x:8,y:17,w:8,h:7},
+ {id:'cucina',n:'Cucina',x:18,y:18,w:6,h:7}];
+const DOORS=[['studio',6,4],['ingresso',8,4],['ingresso',11,7],['ingresso',12,7],['salotto',17,6],['biblio',7,8],['biblio',3,11],['biliardo',6,14],['biliardo',2,17],['pranzo',15,12],['pranzo',18,8],['pranzo',19,16],['serra',4,18],['ballo',7,20],['ballo',16,20],['ballo',10,16],['ballo',13,16],['cucina',20,17]];
+const PASS={studio:'cucina',cucina:'studio',salotto:'serra',serra:'salotto'};
+const SUS=[
+ {id:'rubini',n:'Contessa Rubini',c:'#d8434b',l:'R',st:[16,0]},
+ {id:'doria',n:'Generale Doria',c:'#f0c43c',l:'D',st:[23,7]},
+ {id:'candida',n:'Tata Candida',c:'#f4f1ea',l:'C',st:[15,24]},
+ {id:'verdelli',n:'Avv. Verdelli',c:'#36a862',l:'V',st:[8,24]},
+ {id:'azzurra',n:'Duchessa Azzurra',c:'#3a7be0',l:'A',st:[0,17]},
+ {id:'viola',n:'Prof. Viola',c:'#9a5ad0',l:'P',st:[0,5]}];
+const WEP=[{id:'candeliere',n:'Candeliere'},{id:'pugnale',n:'Pugnale'},{id:'tubo',n:'Tubo di piombo'},{id:'rivoltella',n:'Rivoltella'},{id:'corda',n:'Corda'},{id:'chiave',n:'Chiave inglese'}];
+const CARDS=[...SUS.map(s=>({id:s.id,n:s.n,t:'s'})),...WEP.map(w=>({id:w.id,n:w.n,t:'w'})),...ROOMS.map(r=>({id:r.id,n:r.n,t:'r'}))];
+const CN={};CARDS.forEach(c=>CN[c.id]=c);
+const nm=id=>CN[id]?CN[id].n:'?', sus=id=>SUS.find(s=>s.id===id);
+const key=(x,y)=>x+','+y;
+const roomAt=(x,y)=>ROOMS.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
+const inCentre=(x,y)=>x>=9&&x<=13&&y>=8&&y<=14;
+const isCorr=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!roomAt(x,y)&&!inCentre(x,y);
+const doorsOf=r=>DOORS.filter(d=>d[0]===r).map(d=>[d[1],d[2]]);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const B=$('board'),M=$('modal');
+const PREFIX='villacorvo-';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+/* ================= rete ================= */
+const NET={role:null,peer:null,conns:{},host:null,myUid:null,code:null,resolve:null};
+let LOBBY=null;   // host: {seats:[{uid,name,sid,kind}]}
+let G=null;       // host: stato completo
+let V=null;       // vista corrente (host e client)
+let CL=null;      // client: ultima lobby ricevuta
+let uidc=0;const newUid=()=>'u'+(++uidc)+rnd(1e6);
+
+function st0(t,err){const e=$('st0');e.textContent=t;e.className='st'+(err?' err':'')}
+function myName(){const v=$('nm').value.trim().slice(0,16);if(v)lsSet('vc-name',v);return v}
+
+function makeCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[rnd(a.length)];return s}
+
+function startHost(){
+ const name=myName()||'Host';
+ NET.role='host';NET.myUid=newUid();
+ LOBBY={seats:[{uid:NET.myUid,name,sid:SUS[0].id,kind:'host'}],net:'connecting'};
+ showLobby();
+ if(typeof Peer==='undefined'){LOBBY.net='off';showLobby();return}
+ const tryOpen=(n)=>{
+  const code=makeCode();let p;
+  try{p=new Peer(PREFIX+code)}catch(e){LOBBY.net='off';showLobby();return}
+  p.on('open',()=>{NET.peer=p;NET.code=code;LOBBY.net='on';showLobby()});
+  p.on('error',e=>{if(e.type==='unavailable-id'&&n<4){p.destroy();tryOpen(n+1)}else if(!NET.code){LOBBY.net='off';showLobby()}});
+  p.on('connection',c=>hostConn(c));
+ };
+ tryOpen(0)}
+
+function hostConn(c){
+ c.on('data',m=>hostMsg(c,m));
+ c.on('close',()=>hostDrop(c));
+ c.on('error',()=>hostDrop(c))}
+
+function hostMsg(c,m){
+ if(!m||typeof m!=='object')return;
+ if(m.type==='join'){
+  const name=String(m.name||'Amico').slice(0,16);
+  if(G){ // rientro in partita
+   const i=G.players.findIndex(p=>p.dc&&p.name.toLowerCase()===name.toLowerCase());
+   if(i<0){c.send({type:'err',t:'La partita è già iniziata.'});return}
+   const P=G.players[i];P.kind='remote';P.dc=false;NET.conns[P.uid]=c;c.uid=P.uid;
+   addLog(esc(P.name)+' è rientrato in partita.');c.send({type:'you',uid:P.uid});render();return}
+  if(LOBBY.seats.length>=6){c.send({type:'err',t:'La partita è piena (6 giocatori).'});return}
+  const uid=newUid();c.uid=uid;NET.conns[uid]=c;
+  LOBBY.seats.push({uid,name,sid:freeSid(),kind:'remote'});
+  c.send({type:'you',uid});showLobby();return}
+ const uid=c.uid;if(!uid)return;
+ if(m.type==='pick'&&!G){const s=LOBBY.seats.find(s=>s.uid===uid);if(s&&SUS.some(x=>x.id===m.sid)&&!LOBBY.seats.some(o=>o.sid===m.sid))s.sid=m.sid;showLobby();return}
+ if(m.type==='act'&&G&&m.a&&typeof m.a==='object'){const i=G.players.findIndex(p=>p.uid===uid);if(i>=0)act(i,m.a)}}
+
+function hostDrop(c){
+ const uid=c.uid;if(!uid||NET.conns[uid]!==c)return;delete NET.conns[uid];
+ if(!G){LOBBY.seats=LOBBY.seats.filter(s=>s.uid!==uid);showLobby();return}
+ const i=G.players.findIndex(p=>p.uid===uid);if(i<0)return;const P=G.players[i];
+ if(P.kind!=='remote')return;
+ P.kind='ai';P.dc=true;addLog(esc(P.name)+' si è disconnesso: gioca il computer al suo posto. Può rientrare con lo stesso nome e codice.');
+ if(G.pending&&G.pending.pi===i&&NET.resolve){const r=NET.resolve;NET.resolve=null;const card=aiChoose(P,G.pending.options,G.pending.byi);G.pending=null;r(card)}
+ if(!G.over&&G.cur===i&&!G.busy){G.busy=true;render();aiTurn(i).then(()=>{if(!G.over)endTurn()})}
+ render()}
+
+function freeSid(){const u=new Set(LOBBY.seats.map(s=>s.sid));return SUS.find(s=>!u.has(s.id)).id}
+
+function startClient(){
+ const name=myName();const code=$('cd').value.trim().toUpperCase();
+ if(!name){st0('Scrivi il tuo nome.',1);return}
+ if(code.length!==5){st0('Il codice ha 5 caratteri.',1);return}
+ if(typeof Peer==='undefined'){st0('Il gioco online non è disponibile qui: apri la pagina dal sito (es. GitHub Pages).',1);return}
+ st0('Mi collego…');
+ let p;try{p=new Peer()}catch(e){st0('Connessione non disponibile in questa pagina.',1);return}
+ NET.role='client';NET.peer=p;NET.code=code;
+ p.on('error',e=>{st0(e.type==='peer-unavailable'?'Nessuna partita con questo codice.':'Errore di connessione ('+e.type+').',1);if(!V&&!CL)NET.role=null});
+ p.on('open',()=>{
+  const c=p.connect(PREFIX+code,{reliable:true});NET.host=c;
+  c.on('open',()=>c.send({type:'join',name}));
+  c.on('data',clientMsg);
+  c.on('close',()=>{lostHost()})})}
+
+function lostHost(){
+ if(V&&V.over)return;
+ modalQ({key:'lost',html:`<h2>Connessione persa</h2><p>Il collegamento con chi ha creato la partita si è interrotto. Ricarica la pagina e rientra con lo stesso nome e codice.</p>`,btns:[{t:'Ok',c:'pri',v:1}]})}
+
+function clientMsg(m){
+ if(!m||typeof m!=='object')return;
+ if(m.type==='err'){st0(m.t,1);return}
+ if(m.type==='you'){NET.myUid=m.uid;return}
+ if(m.type==='lobby'){if(V){NOTES={};lsSet('vc-notes','{}')}CL=m;V=null;seenPop=0;sugShown=-1;showLobby();return}
+ if(m.type==='view'){V=m.v;showGame();draw()}}
+
+function send(m){if(NET.role==='host')act(V.me,m);else if(NET.host&&NET.host.open)NET.host.send({type:'act',a:m})}
+
+/* ================= lobby ================= */
+function broadcastLobby(){
+ const msg={type:'lobby',seats:LOBBY.seats.map(s=>({uid:s.uid,name:s.name,sid:s.sid,kind:s.kind})),code:NET.code};
+ for(const uid in NET.conns){const c=NET.conns[uid];if(c.open)c.send(msg)}}
+function showLobby(){
+ $('lobby').hidden=false;document.querySelector('main').hidden=true;M.hidden=true;
+ $('start').hidden=true;const R=$('room');R.hidden=false;
+ const isHost=NET.role==='host';
+ const seats=isHost?LOBBY.seats:(CL?CL.seats:[]);
+ const code=isHost?NET.code:CL&&CL.code;
+ let h='';
+ if(isHost){
+  if(LOBBY.net==='on'){const link=location.protocol.startsWith('http')?location.origin+location.pathname+'?p='+code:'';
+   h+=`<h3>La tua partita</h3><p style="margin:0;color:var(--mute)">Dai questo codice agli amici:</p><div class="code">${code}</div>`+
+   (link?`<p class="st" style="word-break:break-all">${esc(link)}</p><div class="btns"><button data-l="copy">Copia link d'invito</button></div>`:'')}
+  else if(LOBBY.net==='connecting')h+=`<h3>La tua partita</h3><p class="st">Preparo il codice partita…</p>`;
+  else h+=`<h3>Partita offline</h3><p class="st err">Il gioco online non è disponibile in questa pagina (aprila dal sito, es. GitHub Pages). Puoi comunque giocare contro il computer.</p>`}
+ else h+=`<h3>Partita ${esc(code||'')}</h3><p class="st">Scegli il personaggio e aspetta che chi ha creato la partita la avvii.</p>`;
+ h+=`<div style="margin-top:14px">`;
+ for(const s of seats){
+  const mine=s.uid===NET.myUid,can=isHost&&(mine||s.kind==='ai')||(!isHost&&mine);
+  const sel=can?`<select data-pick="${s.uid}" aria-label="Personaggio di ${esc(s.name)}">${SUS.map(x=>`<option value="${x.id}" ${x.id===s.sid?'selected':''} ${x.id!==s.sid&&seats.some(o=>o.sid===x.id)?'disabled':''}>${x.n}</option>`).join('')}</select>`:`<span>${sus(s.sid).n}</span>`;
+  const rm=isHost&&s.kind==='ai'?`<button data-rm="${s.uid}" aria-label="Togli">✕</button>`:'<span></span>';
+  h+=`<div class="seat"><span class="dot" style="background:${sus(s.sid).c}"></span><div><b>${esc(s.name)}</b>${mine?' <small>(tu)</small>':''}<br><small>${s.kind==='ai'?'computer':s.kind==='host'?'ha creato la partita':'amico'}</small></div>${sel}${rm}</div>`}
+ h+=`</div>`;
+ if(isHost)h+=`<div class="btns"><button data-l="bot" ${seats.length>=6?'disabled':''}>Aggiungi giocatore computer</button><button class="pri" data-l="go" ${seats.length<3?'disabled':''}>Inizia la partita</button></div><p class="st">${seats.length<3?'Servono almeno 3 giocatori (puoi aggiungere il computer).':seats.length+' giocatori su 6.'}</p>`;
+ R.innerHTML=h;
+ if(isHost)broadcastLobby()}
+
+$('room').addEventListener('change',e=>{const s=e.target.closest('[data-pick]');if(!s)return;
+ if(NET.role==='host'){const seat=LOBBY.seats.find(x=>x.uid===s.dataset.pick);if(seat&&!LOBBY.seats.some(o=>o.sid===s.value))seat.sid=s.value;showLobby()}
+ else NET.host&&NET.host.send({type:'pick',sid:s.value})});
+$('room').addEventListener('click',async e=>{
+ const rm=e.target.closest('[data-rm]');if(rm){LOBBY.seats=LOBBY.seats.filter(s=>s.uid!==rm.dataset.rm);showLobby();return}
+ const b=e.target.closest('[data-l]');if(!b)return;
+ if(b.dataset.l==='bot'){const sid=freeSid();LOBBY.seats.push({uid:newUid(),name:sus(sid).n,sid,kind:'ai'});showLobby()}
+ if(b.dataset.l==='go')newGame();
+ if(b.dataset.l==='copy'){try{await navigator.clipboard.writeText(location.origin+location.pathname+'?p='+NET.code);b.textContent='Link copiato'}catch(err){b.textContent='Copia non riuscita: usa il codice'}}});
+$('host').onclick=startHost;
+$('join').onclick=startClient;
+$('cd').addEventListener('keydown',e=>{if(e.key==='Enter')startClient()});
+
+/* ================= motore (host) ================= */
+function bfs(starts,limit,occ){
+ const dist={},q=[];
+ for(const [x,y,d] of starts){const k=key(x,y);if(occ&&occ[k])continue;if(dist[k]===undefined){dist[k]=d;q.push([x,y])}}
+ while(q.length){const [x,y]=q.shift(),d=dist[key(x,y)];if(limit!=null&&d>=limit)continue;
+  for(const [dx,dy] of DIRS){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(!isCorr(nx,ny)||dist[k]!==undefined||(occ&&occ[k]))continue;dist[k]=d+1;q.push([nx,ny])}}
+ return dist}
+function occMap(except){const o={};for(const s of SUS){if(s.id===except)continue;const p=G.pos[s.id];if(!p.room)o[key(p.x,p.y)]=1}return o}
+function reach(sid,N){
+ const p=G.pos[sid];
+ const starts=p.room?doorsOf(p.room).map(([x,y])=>[x,y,1]):[[p.x,p.y,0]];
+ const dist=bfs(starts,N,occMap(sid));
+ const cells=Object.keys(dist).filter(k=>dist[k]>=1&&dist[k]<=N);
+ const rooms=ROOMS.filter(r=>r.id!==p.room&&doorsOf(r.id).some(([x,y])=>{const d=dist[key(x,y)];return d!==undefined&&d+1<=N})).map(r=>r.id);
+ return {cells,rooms}}
+const SD={};
+function sd(r){return SD[r]||(SD[r]=bfs(doorsOf(r).map(([x,y])=>[x,y,1]),null,null))}
+function distTo(sid,r){const p=G.pos[sid],m=sd(r);
+ if(p.room){if(p.room===r)return 0;let b=99;for(const [x,y] of doorsOf(p.room)){const d=m[key(x,y)];if(d!==undefined)b=Math.min(b,1+d)}if(PASS[p.room]===r)b=Math.min(b,1);return b}
+ return m[key(p.x,p.y)]??99}
+
+function newGame(){
+ const seats=LOBBY.seats.slice().sort((a,b)=>SUS.findIndex(s=>s.id===a.sid)-SUS.findIndex(s=>s.id===b.sid));
+ const sol={s:SUS[rnd(6)].id,w:WEP[rnd(6)].id,r:ROOMS[rnd(9)].id};
+ const deck=shuffle(CARDS.map(c=>c.id).filter(id=>id!==sol.s&&id!==sol.w&&id!==sol.r));
+ const players=seats.map(s=>({uid:s.uid,name:s.name,sid:s.sid,kind:s.kind,dc:false,cards:[],out:false,owner:{},notHas:{},clauses:[],shown:{}}));
+ deck.forEach((c,i)=>players[i%players.length].cards.push(c));
+ players.forEach((P,i)=>{P.cards.forEach(c=>P.owner[c]=i);players.forEach((_,j)=>{if(j!==i)P.notHas[j]={}})});
+ const pos={};SUS.forEach(s=>pos[s.id]={x:s.st[0],y:s.st[1]});
+ const wr=shuffle(ROOMS.map(r=>r.id));const wpos={};WEP.forEach((w,i)=>wpos[w.id]=wr[i]);
+ G={players,sol,pos,wpos,cur:0,moved:{},turn:null,turnId:0,log:[],known:players.map(P=>{const k={};P.cards.forEach(c=>k[c]='Tua');return k}),popups:players.map(()=>[]),pid:0,pending:null,busy:false,over:false,winner:null};
+ addLog('La partita comincia. Inizia '+esc(players[0].name)+'.');
+ runTurn()}
+
+function addLog(t,to){G.log.unshift({t,to:to??null});if(G.log.length>150)G.log.pop()}
+function popup(i,title,body){if(G.players[i].kind==='ai')return;G.popups[i].push({id:++G.pid,title,body});if(G.popups[i].length>5)G.popups[i].shift()}
+const lbl=i=>esc(G.players[i].name);
+
+function view(i){const P=G.players[i],t=G.turn||{};
+ return{me:i,players:G.players.map(p=>({sid:p.sid,name:p.name,kind:p.kind,out:p.out,n:p.cards.length,dc:p.dc})),cur:G.cur,turnId:G.turnId,
+  pos:G.pos,wpos:G.wpos,turn:{dice:t.dice,rolled:t.rolled,moved:t.moved,entered:t.entered,suggested:t.suggested,reach:G.cur===i?t.reach:null},
+  moved:!!G.moved[P.sid],busy:G.busy,cards:P.cards,known:G.known[i],
+  log:G.log.filter(l=>l.to===null||l.to===i).slice(0,70).map(l=>({t:l.t,me:l.to===i})),
+  prompt:G.pending&&G.pending.pi===i?G.pending:null,popups:G.popups[i],over:G.over,sol:G.over?G.sol:null,host:NET.role==='host'&&P.uid===NET.myUid}}
+
+function render(){
+ for(let i=0;i<G.players.length;i++){const P=G.players[i];
+  if(P.uid===NET.myUid){V=view(i);continue}
+  if(P.kind==='remote'){const c=NET.conns[P.uid];if(c&&c.open)c.send({type:'view',v:view(i)})}}
+ showGame();draw()}
+
+function advance(){G.cur=(G.cur+1)%G.players.length}
+async function runTurn(){
+ if(G.over)return;
+ if(G.players.every(p=>p.out))return gameOver(null);
+ let guard=0;while(G.players[G.cur].out&&guard++<10)advance();
+ const P=G.players[G.cur];G.turnId++;
+ G.turn={rolled:false,moved:false,entered:null,suggested:false,dice:null,reach:null};
+ if(P.kind!=='ai'){G.busy=false;render();return}
+ G.busy=true;render();await sleep(700);
+ await aiTurn(G.cur);
+ if(!G.over)endTurn()}
+function endTurn(){G.moved[G.players[G.cur].sid]=false;G.busy=false;advance();runTurn()}
+function roll(){const d=[1+rnd(6),1+rnd(6)];G.turn.dice=d;G.turn.rolled=true;return d[0]+d[1]}
+function enter(sid,r){G.pos[sid]={room:r}}
+
+async function act(pi,m){
+ if(!G)return;
+ if(m.type==='disprove'){if(G.pending&&G.pending.pi===pi&&G.pending.options.includes(m.card)&&NET.resolve){const r=NET.resolve;NET.resolve=null;G.pending=null;r(m.card)}return}
+ if(G.over||pi!==G.cur||G.busy)return;
+ const P=G.players[pi],t=G.turn,p=G.pos[P.sid];
+ switch(m.type){
+  case 'roll':if(t.rolled||t.moved)return;{const N=roll();t.reach=reach(P.sid,N);addLog(`${lbl(pi)} tira ${N}.`)}break;
+  case 'move':if(!t.reach||t.moved||!t.reach.cells.includes(key(m.x,m.y)))return;G.pos[P.sid]={x:+m.x,y:+m.y};t.moved=true;break;
+  case 'room':if(!t.reach||t.moved||!t.reach.rooms.includes(m.r))return;enter(P.sid,m.r);t.moved=true;t.entered=m.r;addLog(`${lbl(pi)} entra in ${nm(m.r)}.`);break;
+  case 'pass':if(t.moved||t.rolled||!p.room||!PASS[p.room])return;{const r=PASS[p.room];enter(P.sid,r);t.moved=true;t.entered=r;addLog(`${lbl(pi)} usa il passaggio segreto verso ${nm(r)}.`)}break;
+  case 'stay':if(t.moved||t.rolled||!p.room||!G.moved[P.sid])return;t.moved=true;t.entered=p.room;break;
+  case 'suggest':if(!t.entered||t.suggested||!sus(m.s)||!WEP.some(w=>w.id===m.w))return;t.suggested=true;G.busy=true;render();await suggest(pi,m.s,m.w,t.entered);if(G.over)return;if(P.kind==='ai'){endTurn();return}G.busy=false;break;
+  case 'accuse':if(!sus(m.s)||!WEP.some(w=>w.id===m.w)||!ROOMS.some(r=>r.id===m.r))return;G.busy=true;render();await accuse(pi,m.s,m.w,m.r);if(G.over)return;if(P.out||P.kind==='ai'){endTurn();return}G.busy=false;break;
+  case 'end':endTurn();return;
+  default:return}
+ render()}
+
+function aiChoose(Q,m,pi){const prev=(Q.shown[pi]||[]).filter(c=>m.includes(c));const card=prev.length?prev[0]:m[rnd(m.length)];(Q.shown[pi]=Q.shown[pi]||[]).includes(card)||Q.shown[pi].push(card);return card}
+
+async function suggest(pi,s,w,r){
+ const A=G.players[pi],an=lbl(pi),n=G.players.length,three=[s,w,r];
+ enter(s,r);G.wpos[w]=r;
+ const vi=G.players.findIndex(p=>p.sid===s);if(vi>=0&&vi!==pi)G.moved[s]=true;
+ addLog(`<b>${an}</b> ipotizza: ${nm(s)} con ${nm(w)} in ${nm(r)}.`);render();await sleep(300);
+ for(let k=1;k<n;k++){
+  const qi=(pi+k)%n,Q=G.players[qi],qn=lbl(qi);
+  const m=Q.cards.filter(c=>three.includes(c));
+  if(!m.length){addLog(`${qn} non può smentire.`);
+   G.players.forEach((o,oi)=>{if(oi!==qi)three.forEach(c=>o.notHas[qi][c]=true)});
+   render();await sleep(450);continue}
+  let card;
+  if(Q.kind!=='ai'){G.pending={id:++G.pid,pi:qi,byi:pi,by:G.players[pi].name,s,w,r,options:m};addLog(`${qn} sta scegliendo quale carta mostrare…`);render();
+   card=await new Promise(res=>NET.resolve=res)}
+  else{await sleep(400);card=aiChoose(Q,m,pi)}
+  A.owner[card]=qi;G.known[pi][card]='Vista da '+Q.name;
+  G.players.forEach((o,oi)=>{if(oi!==pi&&oi!==qi)o.clauses.push({pl:qi,cards:three.slice()})});
+  addLog(`${qn} mostra una carta a ${an}.`);
+  addLog(`${qn} ti mostra: <b>${nm(card)}</b>.`,pi);
+  addLog(`Hai mostrato <b>${nm(card)}</b> a ${an}.`,qi);
+  popup(pi,`${qn} smentisce`,`<p>Ti mostra la carta:</p><p class="big">${nm(card)}</p>`);
+  render();return}
+ addLog('Nessuno può smentire!');
+ popup(pi,'Nessuna smentita','<p>Nessuno ha potuto mostrarti una carta: quelle che non hai tu potrebbero essere nella busta.</p>');
+ render()}
+
+async function accuse(pi,s,w,r){
+ const A=G.players[pi],an=lbl(pi),S=G.sol;
+ addLog(`<b>${an}</b> accusa: ${nm(s)} con ${nm(w)} in ${nm(r)}!`);render();await sleep(800);
+ if(s===S.s&&w===S.w&&r===S.r){gameOver(pi);return}
+ A.out=true;addLog(`${an} ha sbagliato ed è eliminato. Continua solo a mostrare carte.`);
+ popup(pi,'Accusa sbagliata','<p>Sei eliminato: non giochi più i tuoi turni, ma mostri ancora le carte agli altri. La soluzione resta segreta fino alla fine.</p>');
+ render();await sleep(500)}
+
+function gameOver(pi){
+ G.over=true;G.busy=false;G.winner=pi;const S=G.sol;
+ const sol=`<p class="big">${nm(S.s)}<br>con ${nm(S.w)}<br>in ${nm(S.r)}</p>`;
+ addLog('Soluzione: '+nm(S.s)+' con '+nm(S.w)+' in '+nm(S.r)+'.');
+ G.players.forEach((P,i)=>popup(i,pi==null?'Mistero irrisolto':i===pi?'Hai risolto il caso!':lbl(pi)+' ha risolto il caso',sol));
+ render()}
+
+/* ---------- computer ---------- */
+function deduce(oi){
+ const P=G.players[oi],n=G.players.length;let ch=true,g=0;
+ while(ch&&g++<50){ch=false;
+  P.clauses=P.clauses.filter(cl=>{if(cl.cards.some(c=>P.owner[c]===cl.pl))return false;
+   const poss=cl.cards.filter(c=>!P.notHas[cl.pl][c]&&P.owner[c]===undefined);
+   if(poss.length===1){P.owner[poss[0]]=cl.pl;ch=true;return false}return true});
+  for(let q=0;q<n;q++){if(q===oi)continue;const own=CARDS.filter(c=>P.owner[c.id]===q).length;
+   if(own===G.players[q].cards.length)CARDS.forEach(c=>{if(P.owner[c.id]!==q&&!P.notHas[q][c.id]){P.notHas[q][c.id]=true;ch=true}})}
+  for(const c of CARDS){if(P.owner[c.id]!==undefined)continue;let all=true;for(let q=0;q<n;q++)if(q!==oi&&!P.notHas[q][c.id])all=false;if(all){P.owner[c.id]='env';ch=true}}
+  for(const t of ['s','w','r']){const cs=CARDS.filter(c=>c.t===t);if(cs.some(c=>P.owner[c.id]==='env'))continue;const u=cs.filter(c=>P.owner[c.id]===undefined);if(u.length===1){P.owner[u[0].id]='env';ch=true}}}}
+function solved(P){const r={};for(const t of ['s','w','r']){const c=CARDS.find(c=>c.t===t&&P.owner[c.id]==='env');if(!c)return null;r[t]=c.id}return r}
+function pickFor(P,oi,t){const cs=CARDS.filter(c=>c.t===t);const u=cs.filter(c=>P.owner[c.id]===undefined);if(u.length)return u[rnd(u.length)].id;
+ const mine=cs.filter(c=>P.owner[c.id]===oi);if(mine.length&&Math.random()<.6)return mine[rnd(mine.length)].id;
+ const e=cs.find(c=>P.owner[c.id]==='env');return (e||cs[rnd(cs.length)]).id}
+async function aiTurn(oi){
+ const P=G.players[oi],sid=P.sid,nmP=lbl(oi);deduce(oi);
+ let S=solved(P);if(S){await accuse(oi,S.s,S.w,S.r);return}
+ const p=G.pos[sid];
+ let want=ROOMS.filter(r=>P.owner[r.id]===undefined).map(r=>r.id);
+ if(!want.length)want=ROOMS.map(r=>r.id);
+ let entered=null;
+ if(p.room&&G.moved[sid]&&want.includes(p.room))entered=p.room;
+ else{
+  const cand=want.filter(r=>r!==p.room);const pool=cand.length?cand:ROOMS.map(r=>r.id).filter(r=>r!==p.room);
+  pool.sort((a,b)=>distTo(sid,a)-distTo(sid,b));const tgt=pool[0];
+  if(p.room&&PASS[p.room]&&(PASS[p.room]===tgt||(pool.includes(PASS[p.room])&&distTo(sid,tgt)>7))){entered=PASS[p.room];enter(sid,entered);addLog(`${nmP} usa il passaggio segreto verso ${nm(entered)}.`)}
+  else{const N=roll();const R=reach(sid,N);addLog(`${nmP} tira ${N}.`);
+   if(R.rooms.includes(tgt))entered=tgt;else{const ok=R.rooms.filter(r=>pool.includes(r));if(ok.length)entered=ok[0]}
+   if(entered){enter(sid,entered);addLog(`${nmP} entra in ${nm(entered)}.`)}
+   else if(R.cells.length){const m=sd(tgt);let best=R.cells[0],bd=99;for(const k of R.cells){const d=m[k]??99;if(d<bd){bd=d;best=k}}const [x,y]=best.split(',').map(Number);G.pos[sid]={x,y}}}}
+ render();await sleep(800);
+ if(entered){await suggest(oi,pickFor(P,oi,'s'),pickFor(P,oi,'w'),entered);deduce(oi);await sleep(500);
+  S=solved(P);if(S)await accuse(oi,S.s,S.w,S.r)}}
+
+/* ================= interfaccia (host e client) ================= */
+let NOTES={};try{NOTES=JSON.parse(lsGet('vc-notes')||'{}')}catch(e){}
+let seenPop=0,sugShown=-1,modalOpen=null;const Q=[];
+
+function showGame(){$('lobby').hidden=true;document.querySelector('main').hidden=false}
+
+function draw(){
+ if(!V)return;
+ const t=V.turn,mine=V.cur===V.me&&!V.busy&&!V.over;
+ const hlC=new Set(mine&&t.reach&&!t.moved?t.reach.cells:[]),hlR=new Set(mine&&t.reach&&!t.moved?t.reach.rooms:[]);
+ const dmap={};DOORS.forEach(([r,x,y])=>{for(const [dx,dy,c] of [[0,-1,'u'],[0,1,'d'],[-1,0,'l'],[1,0,'r']]){const rr=roomAt(x+dx,y+dy);if(rr&&rr.id===r)dmap[key(x,y)]='d-'+c}});
+ const stc={};SUS.forEach(s=>stc[key(...s.st)]=s.c);
+ const myS=V.players[V.me].sid;
+ let h='';
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!isCorr(x,y))continue;const k=key(x,y);
+  h+=`<div class="c ${dmap[k]?'door '+dmap[k]:''} ${hlC.has(k)?'hl':''}" data-x="${x}" data-y="${y}" style="grid-column:${x+1};grid-row:${y+1}${stc[k]?';background:'+stc[k]+'66':''}"></div>`}
+ for(const r of ROOMS){
+  const toks=SUS.filter(s=>V.pos[s.id].room===r.id).map(s=>`<span class="tok ${s.id===myS?'me':''}" style="background:${s.c}" title="${s.n}">${s.l}</span>`).join('');
+  const weps=WEP.filter(w=>V.wpos[w.id]===r.id).map(w=>`<span class="wep">${w.n}</span>`).join('');
+  const ps=PASS[r.id]?`<span class="pass" style="${r.y===0?'bottom':'top'}:2px;${r.x===0?'right':'left'}:2px">passaggio → ${nm(PASS[r.id])}</span>`:'';
+  h+=`<div class="room ${hlR.has(r.id)?'hl':''}" data-room="${r.id}" style="grid-column:${r.x+1}/span ${r.w};grid-row:${r.y+1}/span ${r.h}"><b>${r.n}</b><div class="toks">${toks}</div><div class="weps">${weps}</div>${ps}</div>`}
+ h+=`<div class="centre"><div><h2>Busta</h2><small>colpevole · arma · stanza</small></div></div>`;
+ for(const s of SUS){const p=V.pos[s.id];if(p.room)continue;h+=`<span class="tok cell-tok ${s.id===myS?'me':''}" style="grid-column:${p.x+1};grid-row:${p.y+1};background:${s.c}" title="${s.n}">${s.l}</span>`}
+ B.innerHTML=h;
+ drawTurn();drawSide();prompts()}
+
+function drawTurn(){
+ const T=$('turn');
+ if(V.over){T.innerHTML=`<h3>Partita finita</h3>${V.sol?`<p>${nm(V.sol.s)} con ${nm(V.sol.w)} in ${nm(V.sol.r)}.</p>`:''}<div class="btns">${V.host?'<button class="pri" data-a="again">Nuova partita con gli stessi giocatori</button>':'<p class="st">Aspetta che chi ha creato la partita ne avvii un\'altra.</p>'}</div>`;return}
+ const P=V.players[V.cur],s=sus(P.sid),t=V.turn,me=V.players[V.me],mine=V.cur===V.me;
+ let h=`<div class="who"><span class="dot" style="background:${s.c}"></span>${mine?'Tocca a te ('+s.n+')':'Turno di '+esc(P.name)+(P.kind==='ai'?'':' ('+s.n+')')}</div>`;
+ if(t.dice)h+=`<div class="row" style="margin-top:8px"><div class="dice"><span class="die">${t.dice[0]}</span><span class="die">${t.dice[1]}</span></div><span>= ${t.dice[0]+t.dice[1]} passi</span></div>`;
+ if(mine&&!V.busy){
+  const p=V.pos[me.sid];let msg='',b='';
+  if(!t.moved&&!t.rolled){b+=`<button class="pri" data-a="roll">Tira i dadi</button>`;
+   if(p.room&&PASS[p.room])b+=`<button data-a="pass">Passaggio segreto → ${nm(PASS[p.room])}</button>`;
+   if(p.room&&V.moved)b+=`<button data-a="stay">Ipotesi in ${nm(p.room)}</button>`;
+   msg=V.moved&&p.room?'Sei stato portato qui da un\'ipotesi: puoi farne una senza muoverti.':'Tira i dadi per muoverti.'}
+  else if(t.rolled&&!t.moved)msg=t.reach&&(t.reach.cells.length||t.reach.rooms.length)?'Tocca una casella o una stanza evidenziata.':'Sei bloccato: nessuna mossa possibile.';
+  if(t.entered&&!t.suggested)b+=`<button class="pri" data-a="sug">Fai un'ipotesi</button>`;
+  if(t.suggested)msg='Ipotesi fatta. Puoi accusare o finire il turno.';
+  b+=`<button class="red" data-a="acc">Accusa</button><button data-a="end">Fine turno</button>`;
+  h+=`<p id="msg">${msg}</p><div class="btns">${b}</div>`}
+ else h+=`<p id="msg">${me.out?'Sei eliminato: mostri solo le carte.':mine?'Attendi…':'Aspetta il tuo turno.'}</p>`;
+ T.innerHTML=h}
+
+function drawSide(){
+ $('hand').innerHTML=V.cards.map(c=>`<span class="chip ${CN[c].t}">${nm(c)}</span>`).join('');
+ $('plist').innerHTML=V.players.map((P,i)=>{const s=sus(P.sid);return `<div class="who ${i===V.cur?'on':''} ${P.out?'out':''}"><span class="dot" style="background:${s.c}"></span>${esc(P.name)}${P.kind==='ai'?'':' · '+s.n}${i===V.me?' (tu)':''}${P.dc?' · disconnesso':''} · ${P.n} carte</div>`}).join('');
+ $('log').innerHTML=V.log.map(l=>`<div class="${l.me?'me':''}">${l.t}</div>`).join('');
+ const sec=(t,ids)=>`<tr><th colspan="3">${t}</th></tr>`+ids.map(id=>{const k=V.known[id],m=NOTES[id]||'';return `<tr class="${k||m==='✗'?'x':''}"><td>${nm(id)}</td><td class="k">${k?esc(k):''}</td><td><button data-n="${id}" aria-label="Segna ${nm(id)}">${m||'·'}</button></td></tr>`}).join('');
+ $('ntab').innerHTML=sec('Sospettati',SUS.map(s=>s.id))+sec('Armi',WEP.map(w=>w.id))+sec('Stanze',ROOMS.map(r=>r.id))}
+
+/* ---------- finestre ---------- */
+function modalQ(item){if(modalOpen===item.key||Q.some(q=>q.key===item.key))return;Q.push(item);pump()}
+function pump(){
+ if(modalOpen||!Q.length)return;const it=Q.shift();modalOpen=it.key;
+ M.innerHTML=`<div class="box">${it.html}<div class="btns">${it.btns.map((b,i)=>`<button data-i="${i}" class="${b.c||''}">${b.t}</button>`).join('')}</div></div>`;M.hidden=false;
+ M.querySelector('.box button')?.focus();
+ M.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const o=it.btns[+b.dataset.i];const v=o.get?o.get():o.v;if(v===false)return;
+  M.hidden=true;M.onclick=null;modalOpen=null;it.done&&it.done(v);pump();if(V)prompts()}}
+function closeKey(k){const i=Q.findIndex(q=>q.key===k);if(i>=0)Q.splice(i,1);if(modalOpen===k){M.hidden=true;M.onclick=null;modalOpen=null;pump()}}
+const opts=(arr,sel)=>arr.map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${x.n}</option>`).join('');
+
+function prompts(){
+ // smentita richiesta
+ const pr=V.prompt;
+ if(pr)modalQ({key:'pr'+pr.id,html:`<h2>Smentisci</h2><p>${esc(pr.by)} ipotizza ${nm(pr.s)} con ${nm(pr.w)} in ${nm(pr.r)}. Scegli quale carta mostrare:</p>`,btns:pr.options.map(c=>({t:nm(c),c:'pri',v:c})),done:c=>send({type:'disprove',card:c})});
+ else if(modalOpen&&modalOpen.startsWith('pr'))closeKey(modalOpen);
+ // avvisi
+ for(const p of V.popups||[])if(p.id>seenPop){seenPop=p.id;modalQ({key:'pp'+p.id,html:`<h2>${p.title}</h2>${p.body}`,btns:[{t:'Ok',c:'pri',v:1}]})}
+ // ipotesi appena entrato
+ const t=V.turn;
+ if(V.cur===V.me&&!V.busy&&!V.over&&t.entered&&!t.suggested&&sugShown!==V.turnId&&!modalOpen&&!Q.length){sugShown=V.turnId;openSuggest()}}
+
+function openSuggest(){const r=V.turn.entered;
+ modalQ({key:'sug'+V.turnId,html:`<h2>Ipotesi</h2><p>Sei in <b>${nm(r)}</b>. Chi è stato e con cosa?</p><label for="ms">Sospettato</label><select id="ms">${opts(SUS)}</select><label for="mw">Arma</label><select id="mw">${opts(WEP)}</select>`,
+  btns:[{t:'Formula ipotesi',c:'pri',get:()=>({s:$('ms').value,w:$('mw').value})},{t:'Più tardi',v:null}],done:v=>{if(v)send({type:'suggest',...v})}})}
+function openAccuse(){const me=V.players[V.me];
+ modalQ({key:'acc'+V.turnId+rnd(1e6),html:`<h2>Accusa</h2><p>Hai una sola accusa: se sbagli sei fuori.</p><label for="as">Colpevole</label><select id="as">${opts(SUS)}</select><label for="aw">Arma</label><select id="aw">${opts(WEP)}</select><label for="ar">Stanza</label><select id="ar">${opts(ROOMS,V.pos[me.sid].room)}</select>`,
+  btns:[{t:'Accuso!',c:'red',get:()=>({s:$('as').value,w:$('aw').value,r:$('ar').value})},{t:'Annulla',v:null}],done:v=>{if(v)send({type:'accuse',...v})}})}
+
+B.addEventListener('click',e=>{
+ if(!V||V.cur!==V.me||V.busy||V.over)return;const t=V.turn;if(t.moved||!t.reach)return;
+ const room=e.target.closest('.room.hl'),cell=e.target.closest('.c.hl');
+ if(room)send({type:'room',r:room.dataset.room});else if(cell)send({type:'move',x:+cell.dataset.x,y:+cell.dataset.y})});
+
+document.addEventListener('click',e=>{
+ const n=e.target.closest('[data-n]');if(n){const c=['','✗','?','✓'];const v=NOTES[n.dataset.n]||'';NOTES[n.dataset.n]=c[(c.indexOf(v)+1)%4];lsSet('vc-notes',JSON.stringify(NOTES));drawSide();return}
+ const a=e.target.closest('[data-a]');if(!a||!V)return;const k=a.dataset.a;
+ if(k==='again'){if(NET.role==='host'){G=null;V=null;NOTES={};lsSet('vc-notes','{}');seenPop=0;sugShown=-1;
+   LOBBY.seats=LOBBY.seats.filter(s=>s.kind!=='remote'||NET.conns[s.uid]);showLobby()}return}
+ if(k==='sug')openSuggest();
+ else if(k==='acc')openAccuse();
+ else send({type:k})});
+
+/* avvio */
+$('nm').value=lsGet('vc-name')||'';
+const qp=new URLSearchParams(location.search).get('p');if(qp){$('cd').value=qp.toUpperCase().slice(0,5);st0('Scrivi il tuo nome e premi Entra.')}
+}
+</script>
+</body>
+</html>
