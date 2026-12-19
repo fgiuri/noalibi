@@ -4,7 +4,7 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 
 > Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?
 
-**Gioca qui:** https://TUO-UTENTE.github.io/noalibi/
+**Gioca qui:** https://fgiuri.github.io/noalibi/
 
 ---
 
@@ -51,15 +51,6 @@ Una volta installato si apre a schermo intero dalla sua icona. Senza internet pu
 - Quando pensi di sapere la soluzione fai l'**accusa**. Ognuno può accusare una sola volta: se è giusta vinci, se è sbagliata sei eliminato ma continui a mostrare le carte.
 
 Le regole complete sono nel gioco, con il pulsante **Come si gioca**.
-
-## Pubblicazione su GitHub Pages
-
-1. Nella radice del repository `noalibi` carica **tutti** i file e le cartelle dello zip: `index.html`, `manifest.webmanifest`, `sw.js`, `README.md` e le cartelle `icons`, `fonts` e `lib`.
-2. Vai su **Settings → Pages**.
-3. In **Source** scegli *Deploy from a branch*, branch `main`, cartella `/ (root)`, poi premi **Save**.
-4. Dopo un paio di minuti il gioco è online su `https://TUO-UTENTE.github.io/noalibi/`.
-
-**Quando aggiorni il gioco:** apri `sw.js` e cambia il numero in `VERSIONE` (per esempio da `vc-v1` a `vc-v2`). Così chi l'ha installato riceve la versione nuova.
 
 ## Come funziona
 
