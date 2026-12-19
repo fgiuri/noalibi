@@ -106,6 +106,19 @@ tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
 .box h2{color:var(--brass);font-size:28px;margin-bottom:10px}
 .box label{display:block;margin:10px 0 4px;color:var(--mute);font-size:14px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.box>.btns{position:sticky;bottom:-20px;background:var(--panel);padding:12px 0 6px;margin-bottom:-6px;box-shadow:0 -8px 12px -8px #0008}
+.mnote{margin-top:14px;border-top:1px solid #24413f;padding-top:10px}
+.mnote>p{margin:0 0 6px;color:var(--mute);font-size:13px}
+.mnote .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 14px}
+.mnote h4{margin:6px 0 2px;font-family:Limelight,serif;font-weight:400;color:var(--brass);font-size:15px}
+.mnote .nr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;font-size:14px;padding:2px 0;border-bottom:1px solid #1f3836}
+.mnote .nr .pk{all:unset;cursor:pointer;padding:4px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mnote .nr .pk:focus-visible{outline:2px solid var(--brass)}
+.mnote .nr.x .pk{text-decoration:line-through;color:var(--mute)}
+.mnote .nr.sel .pk{color:var(--brass);font-weight:800}
+.mnote .nr small{color:var(--mute);font-size:12px}
+.mnote .nr button[data-n]{min-height:32px;width:40px;padding:0}
+#snd{min-width:44px;padding:8px 10px}
 .big{font-size:22px;font-weight:800;color:var(--brass)}
 #rules{position:fixed;inset:0;background:#000b;z-index:60;display:grid;place-items:center;padding:16px}
 #rules[hidden]{display:none}
@@ -122,7 +135,7 @@ tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
 #rules .grid3 b{display:block;color:var(--brass);margin-bottom:4px}
 .hbtn{margin-left:auto}
 </style>
-<header><h1>Delitto a Villa Corvo</h1><p>Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?</p><button class="hbtn" data-rules>Come si gioca</button><button id="inst" class="pri" hidden>Installa il gioco</button></header>
+<header><h1>Delitto a Villa Corvo</h1><p>Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?</p><button class="hbtn" data-rules>Come si gioca</button><button id="snd" aria-label="Suono attivo" title="Suono">🔊</button><button id="inst" class="pri" hidden>Installa il gioco</button></header>
 <div id="ihint" class="card" hidden style="width:calc(100% - 32px);max-width:608px;margin:0 auto 12px;padding:12px 16px"></div>
 
 <section id="lobby">
@@ -333,7 +346,7 @@ function clientMsg(m){
  if(!m||typeof m!=='object')return;
  if(m.type==='err'){st0(m.t,1);return}
  if(m.type==='you'){NET.myUid=m.uid;return}
- if(m.type==='lobby'){if(V){NOTES={};lsSet('vc-notes','{}')}CL=m;V=null;seenPop=0;sugShown=-1;showLobby();return}
+ if(m.type==='lobby'){CL=m;V=null;seenPop=0;sugShown=-1;showLobby();return}
  if(m.type==='view'){V=m.v;showGame();draw()}}
 
 function send(m){if(NET.role==='host')act(V.me,m);else if(NET.host&&NET.host.open)NET.host.send({type:'act',a:m})}
@@ -410,7 +423,7 @@ function newGame(){
  players.forEach((P,i)=>{P.cards.forEach(c=>P.owner[c]=i);players.forEach((_,j)=>{if(j!==i)P.notHas[j]={}})});
  const pos={};SUS.forEach(s=>pos[s.id]={x:s.st[0],y:s.st[1]});
  const wr=shuffle(ROOMS.map(r=>r.id));const wpos={};WEP.forEach((w,i)=>wpos[w.id]=wr[i]);
- G={players,sol,pos,wpos,cur:0,moved:{},turn:null,turnId:0,log:[],known:players.map(P=>{const k={};P.cards.forEach(c=>k[c]='Tua');return k}),popups:players.map(()=>[]),pid:0,pending:null,busy:false,over:false,winner:null};
+ G={gid:Date.now().toString(36)+rnd(1e6).toString(36),players,sol,pos,wpos,cur:0,moved:{},turn:null,turnId:0,log:[],known:players.map(P=>{const k={};P.cards.forEach(c=>k[c]='Tua');return k}),popups:players.map(()=>[]),pid:0,pending:null,busy:false,over:false,winner:null};
  addLog('La partita comincia. Inizia '+esc(players[0].name)+'.');
  runTurn()}
 
@@ -419,7 +432,7 @@ function popup(i,title,body){if(G.players[i].kind==='ai')return;G.popups[i].push
 const lbl=i=>esc(G.players[i].name);
 
 function view(i){const P=G.players[i],t=G.turn||{};
- return{me:i,players:G.players.map(p=>({sid:p.sid,name:p.name,kind:p.kind,out:p.out,n:p.cards.length,dc:p.dc})),cur:G.cur,turnId:G.turnId,
+ return{gid:G.gid,me:i,players:G.players.map(p=>({sid:p.sid,name:p.name,kind:p.kind,out:p.out,n:p.cards.length,dc:p.dc})),cur:G.cur,turnId:G.turnId,
   pos:G.pos,wpos:G.wpos,turn:{dice:t.dice,rolled:t.rolled,moved:t.moved,entered:t.entered,suggested:t.suggested,reach:G.cur===i?t.reach:null},
   moved:!!G.moved[P.sid],busy:G.busy,cards:P.cards,known:G.known[i],
   log:G.log.filter(l=>l.to===null||l.to===i).slice(0,70).map(l=>({t:l.t,me:l.to===i})),
@@ -542,7 +555,37 @@ async function aiTurn(oi){
   S=solved(P);if(S)await accuse(oi,S.s,S.w,S.r)}}
 
 /* ================= interfaccia (host e client) ================= */
-let NOTES={};try{NOTES=JSON.parse(lsGet('vc-notes')||'{}')}catch(e){}
+let NOTES={},NOTES_GID=null;try{const o=JSON.parse(lsGet('vc-notes2')||'{}');if(o&&o.gid&&o.n){NOTES=o.n;NOTES_GID=o.gid}}catch(e){}
+function saveNotes(){lsSet('vc-notes2',JSON.stringify({gid:NOTES_GID,n:NOTES}))}
+function syncNotes(){if(V&&V.gid&&V.gid!==NOTES_GID){NOTES={};NOTES_GID=V.gid;saveNotes()}}
+/* ---------- suoni ---------- */
+let SND=lsGet('vc-sound')!=='0',AC=null,lastTurnSnd=null,lastPrSnd=null;
+function acx(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(SND)acx()},{passive:true}));
+function tone(seq,type){const a=acx();if(!a||!SND)return;let t=a.currentTime+.02;
+ for(const [f,d,v] of seq){if(f){const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.25,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}t+=d*.85}}
+function sndTurn(){window.__vc&&__vc.suoni.push('turno');tone([[523,.18],[659,.18],[784,.32]],'triangle');try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
+function sndRefute(){window.__vc&&__vc.suoni.push('smentita');tone([[880,.14,.3],[0,.06],[880,.14,.3],[0,.06],[660,.3,.3]],'square');try{navigator.vibrate&&navigator.vibrate([90,60,90])}catch(e){}}
+function sounds(){
+ if(!V||V.over)return;
+ const tk=V.gid+':'+V.turnId;
+ if(V.cur===V.me&&!V.players[V.me].out&&lastTurnSnd!==tk){lastTurnSnd=tk;sndTurn()}
+ if(V.prompt&&lastPrSnd!==V.gid+':'+V.prompt.id){lastPrSnd=V.gid+':'+V.prompt.id;sndRefute()}}
+function drawSnd(){const b=$('snd');b.textContent=SND?'🔊':'🔇';b.setAttribute('aria-label',SND?'Suono attivo: tocca per disattivarlo':'Suono disattivato: tocca per attivarlo')}
+$('snd').addEventListener('click',()=>{SND=!SND;lsSet('vc-sound',SND?'1':'0');drawSnd();if(SND)tone([[660,.15]],'triangle')});
+drawSnd();
+// per i test: window.__vc
+window.__vc={get V(){return V},get NOTES(){return NOTES},get gid(){return NOTES_GID},draw:()=>draw(),openSuggest:()=>openSuggest(),SUS,WEP,ROOMS,suoni:[]};
+/* ---------- taccuino nelle finestre ---------- */
+function miniNote(groups){
+ const row=(id,sel)=>{const k=V.known[id],m=NOTES[id]||'';return `<div class="nr ${k||m==='✗'?'x':''}"><button class="pk" type="button" data-pk="${sel}:${id}">${nm(id)}</button><small>${k?esc(k):''}</small><button type="button" data-n="${id}" aria-label="Segna ${nm(id)}">${m||'·'}</button></div>`};
+ return `<div class="mnote" data-groups="${groups.map(g=>g.join('|')).join(',')}"><p>Il tuo taccuino. Tocca un nome per sceglierlo, tocca il segno per cambiarlo.</p><div class="cols">${groups.map(([t,kind,sel])=>{const L=kind==='s'?SUS:kind==='w'?WEP:ROOMS;return `<div><h4>${t}</h4>${L.map(x=>row(x.id,sel)).join('')}</div>`}).join('')}</div></div>`}
+function refreshMini(){const d=M.querySelector('.mnote');if(!d||!V)return;const g=d.dataset.groups.split(',').map(x=>x.split('|'));d.outerHTML=miniNote(g);markSel()}
+function markSel(){M.querySelectorAll('.mnote .nr').forEach(r=>{const [sel,id]=r.querySelector('.pk').dataset.pk.split(':');const e=$(sel);r.classList.toggle('sel',!!e&&e.value===id)})}
+M.addEventListener('change',e=>{if(e.target.tagName==='SELECT')markSel()});
+M.addEventListener('click',e=>{const p=e.target.closest('[data-pk]');if(!p)return;const [sel,id]=p.dataset.pk.split(':');const el=$(sel);if(el){el.value=id;markSel()}});
 let seenPop=0,sugShown=-1,modalOpen=null;const Q=[];
 
 function showGame(){$('lobby').hidden=true;document.querySelector('main').hidden=false}
@@ -565,7 +608,7 @@ function draw(){
  h+=`<div class="centre"><div><h2>Busta</h2><small>colpevole · arma · stanza</small></div></div>`;
  for(const s of SUS){const p=V.pos[s.id];if(p.room)continue;h+=`<span class="tok cell-tok ${s.id===myS?'me':''}" style="grid-column:${p.x+1};grid-row:${p.y+1};background:${s.c}" title="${s.n}">${s.l}</span>`}
  B.innerHTML=h;
- drawTurn();drawSide();prompts()}
+ syncNotes();drawTurn();drawSide();prompts();sounds()}
 
 function drawTurn(){
  const T=$('turn');
@@ -599,7 +642,7 @@ function modalQ(item){if(modalOpen===item.key||Q.some(q=>q.key===item.key))retur
 function pump(){
  if(modalOpen||!Q.length)return;const it=Q.shift();modalOpen=it.key;
  M.innerHTML=`<div class="box">${it.html}<div class="btns">${it.btns.map((b,i)=>`<button data-i="${i}" class="${b.c||''}">${b.t}</button>`).join('')}</div></div>`;M.hidden=false;
- M.querySelector('.box button')?.focus();
+ (M.querySelector('.box select')||M.querySelector('.box>.btns button'))?.focus();if(M.querySelector('.mnote'))markSel();
  M.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const o=it.btns[+b.dataset.i];const v=o.get?o.get():o.v;if(v===false)return;
   M.hidden=true;M.onclick=null;modalOpen=null;it.done&&it.done(v);pump();if(V)prompts()}}
 function closeKey(k){const i=Q.findIndex(q=>q.key===k);if(i>=0)Q.splice(i,1);if(modalOpen===k){M.hidden=true;M.onclick=null;modalOpen=null;pump()}}
@@ -617,10 +660,10 @@ function prompts(){
  if(V.cur===V.me&&!V.busy&&!V.over&&t.entered&&!t.suggested&&sugShown!==V.turnId&&!modalOpen&&!Q.length){sugShown=V.turnId;openSuggest()}}
 
 function openSuggest(){const r=V.turn.entered;
- modalQ({key:'sug'+V.turnId,html:`<h2>Ipotesi</h2><p>Sei in <b>${nm(r)}</b>. Chi è stato e con cosa?</p><label for="ms">Sospettato</label><select id="ms">${opts(SUS)}</select><label for="mw">Arma</label><select id="mw">${opts(WEP)}</select>`,
+ modalQ({key:'sug'+V.turnId,html:`<h2>Ipotesi</h2><p>Sei in <b>${nm(r)}</b>. Chi è stato e con cosa?</p><label for="ms">Sospettato</label><select id="ms">${opts(SUS)}</select><label for="mw">Arma</label><select id="mw">${opts(WEP)}</select>${miniNote([['Sospettati','s','ms'],['Armi','w','mw']])}`,
   btns:[{t:'Formula ipotesi',c:'pri',get:()=>({s:$('ms').value,w:$('mw').value})},{t:'Più tardi',v:null}],done:v=>{if(v)send({type:'suggest',...v})}})}
 function openAccuse(){const me=V.players[V.me];
- modalQ({key:'acc'+V.turnId+rnd(1e6),html:`<h2>Accusa</h2><p>Hai una sola accusa: se sbagli sei fuori.</p><label for="as">Colpevole</label><select id="as">${opts(SUS)}</select><label for="aw">Arma</label><select id="aw">${opts(WEP)}</select><label for="ar">Stanza</label><select id="ar">${opts(ROOMS,V.pos[me.sid].room)}</select>`,
+ modalQ({key:'acc'+V.turnId+rnd(1e6),html:`<h2>Accusa</h2><p>Hai una sola accusa: se sbagli sei fuori.</p><label for="as">Colpevole</label><select id="as">${opts(SUS)}</select><label for="aw">Arma</label><select id="aw">${opts(WEP)}</select><label for="ar">Stanza</label><select id="ar">${opts(ROOMS,V.pos[me.sid].room)}</select>${miniNote([['Sospettati','s','as'],['Armi','w','aw'],['Stanze','r','ar']])}`,
   btns:[{t:'Accuso!',c:'red',get:()=>({s:$('as').value,w:$('aw').value,r:$('ar').value})},{t:'Annulla',v:null}],done:v=>{if(v)send({type:'accuse',...v})}})}
 
 B.addEventListener('click',e=>{
@@ -629,9 +672,9 @@ B.addEventListener('click',e=>{
  if(room)send({type:'room',r:room.dataset.room});else if(cell)send({type:'move',x:+cell.dataset.x,y:+cell.dataset.y})});
 
 document.addEventListener('click',e=>{
- const n=e.target.closest('[data-n]');if(n){const c=['','✗','?','✓'];const v=NOTES[n.dataset.n]||'';NOTES[n.dataset.n]=c[(c.indexOf(v)+1)%4];lsSet('vc-notes',JSON.stringify(NOTES));drawSide();return}
+ const n=e.target.closest('[data-n]');if(n){const c=['','✗','?','✓'];const v=NOTES[n.dataset.n]||'';NOTES[n.dataset.n]=c[(c.indexOf(v)+1)%4];saveNotes();if(V)drawSide();refreshMini();return}
  const a=e.target.closest('[data-a]');if(!a||!V)return;const k=a.dataset.a;
- if(k==='again'){if(NET.role==='host'){G=null;V=null;NOTES={};lsSet('vc-notes','{}');seenPop=0;sugShown=-1;
+ if(k==='again'){if(NET.role==='host'){G=null;V=null;seenPop=0;sugShown=-1;
    LOBBY.seats=LOBBY.seats.filter(s=>s.kind!=='remote'||NET.conns[s.uid]);showLobby()}return}
  if(k==='sug')openSuggest();
  else if(k==='acc')openAccuse();

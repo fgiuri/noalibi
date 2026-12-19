@@ -15,7 +15,8 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 - **Multigiocatore online** da 3 a 6 giocatori, ognuno dal proprio dispositivo, con un codice partita di 5 lettere
 - Le carte restano segrete: ognuno vede solo le proprie
 - **Giocatori del computer** per riempire i posti liberi. Ragionano sulle ipotesi degli altri e accusano solo quando sono sicuri
-- Taccuino dell'investigatore che si aggiorna da solo, con segni personali (✗ ? ✓)
+- Taccuino dell'investigatore che si aggiorna da solo, con segni personali (✗ ? ✓). Si azzera a ogni nuova partita e compare anche nelle finestre di ipotesi e accusa
+- **Avvisi sonori** (e vibrazione sul telefono) quando tocca a te e quando devi smentire. Si spengono con il pulsante 🔊 in alto
 - Cronaca di tutte le mosse
 - Regole complete dentro il gioco (pulsante **Come si gioca**)
 - **Installabile come app** su Android, iPhone, iPad e PC, e giocabile contro il computer anche senza internet
@@ -58,7 +59,8 @@ Le regole complete sono nel gioco, con il pulsante **Come si gioca**.
 - **Service worker:** salva i file sul dispositivo. Scarica sempre la versione più recente quando c'è internet e usa quella salvata quando sei offline.
 - **Connessione tra giocatori:** usa [PeerJS](https://peerjs.com/) (v1.5.4, inclusa in `lib/`). I dispositivi si collegano direttamente tra loro con WebRTC, e il server pubblico gratuito di PeerJS serve solo a farli trovare.
 - **Architettura:** il dispositivo di chi crea la partita fa da "arbitro". Tiene la soluzione e le carte di tutti, applica le regole, muove i giocatori del computer e manda a ogni giocatore solo le informazioni che può vedere.
-- **Salvataggi locali:** il nome e i segni del taccuino restano salvati nel browser (`localStorage`).
+- **Salvataggi locali:** il nome, i segni del taccuino e la scelta del suono restano salvati nel browser (`localStorage`). I segni del taccuino sono legati alla partita: se ricarichi la pagina restano, con una nuova partita si azzerano.
+- **Suoni:** sono generati dal browser (Web Audio), senza file audio. Sul telefono c'è anche una breve vibrazione.
 
 ## Note
 
