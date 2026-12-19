@@ -43,13 +43,6 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 
 Le regole complete sono nel gioco, con il pulsante **Come si gioca**.
 
-## Pubblicazione su GitHub Pages
-
-1. Carica `index.html` (e questo `README.md`) nella radice del repository `noalibi`.
-2. Vai su **Settings → Pages**.
-3. In **Source** scegli *Deploy from a branch*, branch `main`, cartella `/ (root)`, poi premi **Save**.
-4. Dopo un paio di minuti il gioco è online su `https://TUO-UTENTE.github.io/noalibi/`.
-
 ## Come funziona
 
 - **Tutto in un file:** HTML, CSS e JavaScript stanno insieme in `index.html`.
