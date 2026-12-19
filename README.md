@@ -4,7 +4,7 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 
 > Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?
 
-**Gioca qui:** https://TUO-UTENTE.github.io/noalibi/
+**Gioca qui:** https://fgiuri.github.io/noalibi/
 
 ---
 
