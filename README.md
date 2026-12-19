@@ -1,10 +1,10 @@
 # Delitto a Villa Corvo
 
-Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online con gli amici** oppure **contro il computer**. Non serve installare niente: basta aprire il link da telefono, tablet o PC.
+Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online con gli amici** oppure **contro il computer**. Basta aprire il link da telefono, tablet o PC. Se vuoi, puoi anche **installarlo come un'app**, con la sua icona nella schermata Home.
 
 > Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?
 
-**Gioca qui:** https://fgiuri.github.io/noalibi/
+**Gioca qui:** https://TUO-UTENTE.github.io/noalibi/
 
 ---
 
@@ -18,7 +18,8 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 - Taccuino dell'investigatore che si aggiorna da solo, con segni personali (✗ ? ✓)
 - Cronaca di tutte le mosse
 - Regole complete dentro il gioco (pulsante **Come si gioca**)
-- Un solo file HTML, nessun server da gestire
+- **Installabile come app** su Android, iPhone, iPad e PC, e giocabile contro il computer anche senza internet
+- Nessun server da gestire
 
 ## Come si gioca online
 
@@ -32,6 +33,14 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 - La partita gira sul dispositivo di chi l'ha creata: **deve tenere la pagina aperta** fino alla fine.
 - Se un giocatore perde la connessione, il computer gioca al posto suo. Può rientrare ricaricando la pagina con **lo stesso nome e lo stesso codice**.
 
+## Installare il gioco come app
+
+- **Android (Chrome):** apri il link e premi **Installa il gioco** in alto, oppure dal menu ⋮ scegli **Installa app** / **Aggiungi a schermata Home**.
+- **iPhone e iPad:** apri il link con **Safari**, tocca **Condividi** (il quadrato con la freccia in su) e poi **Aggiungi alla schermata Home**.
+- **PC (Chrome o Edge):** premi **Installa il gioco** in alto, oppure l'icona di installazione a destra nella barra degli indirizzi.
+
+Una volta installato si apre a schermo intero dalla sua icona. Senza internet puoi giocare contro il computer; per giocare con gli amici serve la connessione.
+
 ## Regole in breve
 
 - All'inizio un sospettato, un'arma e una stanza finiscono nella **busta**: sono la soluzione. Le altre carte vengono distribuite ai giocatori.
@@ -43,10 +52,20 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 
 Le regole complete sono nel gioco, con il pulsante **Come si gioca**.
 
+## Pubblicazione su GitHub Pages
+
+1. Nella radice del repository `noalibi` carica **tutti** i file e le cartelle dello zip: `index.html`, `manifest.webmanifest`, `sw.js`, `README.md` e le cartelle `icons`, `fonts` e `lib`.
+2. Vai su **Settings → Pages**.
+3. In **Source** scegli *Deploy from a branch*, branch `main`, cartella `/ (root)`, poi premi **Save**.
+4. Dopo un paio di minuti il gioco è online su `https://TUO-UTENTE.github.io/noalibi/`.
+
+**Quando aggiorni il gioco:** apri `sw.js` e cambia il numero in `VERSIONE` (per esempio da `vc-v1` a `vc-v2`). Così chi l'ha installato riceve la versione nuova.
+
 ## Come funziona
 
-- **Tutto in un file:** HTML, CSS e JavaScript stanno insieme in `index.html`.
-- **Connessione tra giocatori:** usa [PeerJS](https://peerjs.com/) (v1.5.4, caricato da unpkg). I dispositivi si collegano direttamente tra loro con WebRTC, e il server pubblico gratuito di PeerJS serve solo a farli trovare.
+- **File:** il gioco (HTML, CSS e JavaScript) sta tutto in `index.html`. `manifest.webmanifest` e `sw.js` lo rendono installabile; `icons` contiene le icone, `fonts` i caratteri e `lib` la libreria PeerJS.
+- **Service worker:** salva i file sul dispositivo. Scarica sempre la versione più recente quando c'è internet e usa quella salvata quando sei offline.
+- **Connessione tra giocatori:** usa [PeerJS](https://peerjs.com/) (v1.5.4, inclusa in `lib/`). I dispositivi si collegano direttamente tra loro con WebRTC, e il server pubblico gratuito di PeerJS serve solo a farli trovare.
 - **Architettura:** il dispositivo di chi crea la partita fa da "arbitro". Tiene la soluzione e le carte di tutti, applica le regole, muove i giocatori del computer e manda a ogni giocatore solo le informazioni che può vedere.
 - **Salvataggi locali:** il nome e i segni del taccuino restano salvati nel browser (`localStorage`).
 

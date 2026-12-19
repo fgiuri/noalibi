@@ -5,8 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Delitto a Villa Corvo</title>
 <meta name="claude:search" content="Gioco investigativo da tavolo in stile Cluedo, giocabile online con gli amici tramite un codice partita oppure contro avversari del computer. Si tirano i dadi, ci si muove nelle stanze di una villa, si formulano ipotesi su colpevole, arma e stanza e si fa l'accusa finale. Tabellone a griglia con stanze, passaggi segreti e taccuino dell'investigatore.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0f1d1f">
+<meta name="description" content="Gioco investigativo da tavolo: scopri chi ha ucciso il conte Corvo, con quale arma e in quale stanza. Online con gli amici o contro il computer.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Villa Corvo">
+<link rel="preload" href="fonts/limelight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Limelight';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/limelight-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Limelight';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/limelight-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/manrope-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/manrope-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/manrope-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/manrope-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/manrope-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/manrope-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+</style>
 <style>
 :root{color-scheme:dark;--bg:#0f1d1f;--panel:#16292c;--ink:#efe6d2;--mute:#a9b5ad;--brass:#f0b43c;--red:#d8434b;--tile:#d8c8a0;--tile2:#cdbb8f;--room:#7a4a33;--room2:#5e3726}
 *{box-sizing:border-box;min-width:0}
@@ -103,7 +122,8 @@ tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
 #rules .grid3 b{display:block;color:var(--brass);margin-bottom:4px}
 .hbtn{margin-left:auto}
 </style>
-<header><h1>Delitto a Villa Corvo</h1><p>Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?</p><button class="hbtn" data-rules>Come si gioca</button></header>
+<header><h1>Delitto a Villa Corvo</h1><p>Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?</p><button class="hbtn" data-rules>Come si gioca</button><button id="inst" class="pri" hidden>Installa il gioco</button></header>
+<div id="ihint" class="card" hidden style="width:calc(100% - 32px);max-width:608px;margin:0 auto 12px;padding:12px 16px"></div>
 
 <section id="lobby">
  <div class="card" id="start">
@@ -185,7 +205,7 @@ tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
 </div></div></div>
 
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="lib/peerjs.min.js"></script>
 <script>
 {
 /* ================= dati ================= */
@@ -334,7 +354,7 @@ function showLobby(){
    h+=`<h3>La tua partita</h3><p style="margin:0;color:var(--mute)">Dai questo codice agli amici:</p><div class="code">${code}</div>`+
    (link?`<p class="st" style="word-break:break-all">${esc(link)}</p><div class="btns"><button data-l="copy">Copia link d'invito</button></div>`:'')}
   else if(LOBBY.net==='connecting')h+=`<h3>La tua partita</h3><p class="st">Preparo il codice partita…</p>`;
-  else h+=`<h3>Partita offline</h3><p class="st err">Il gioco online non è disponibile in questa pagina (aprila dal sito, es. GitHub Pages). Puoi comunque giocare contro il computer.</p>`}
+  else h+=`<h3>Partita offline</h3><p class="st err">${navigator.onLine===false?'Sei senza connessione a internet: il gioco con gli amici non è disponibile.':'Il gioco online non è disponibile in questa pagina (aprila dal sito, es. GitHub Pages).'} Puoi comunque giocare contro il computer.</p>`}
  else h+=`<h3>Partita ${esc(code||'')}</h3><p class="st">Scegli il personaggio e aspetta che chi ha creato la partita la avvii.</p>`;
  h+=`<div style="margin-top:14px">`;
  for(const s of seats){
@@ -625,6 +645,28 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!RU.hidden){RU.hidd
 $('nm').value=lsGet('vc-name')||'';
 const qp=new URLSearchParams(location.search).get('p');if(qp){$('cd').value=qp.toUpperCase().slice(0,5);st0('Scrivi il tuo nome e premi Entra.')}
 }
+</script>
+<script>
+// Installazione come app (PWA): service worker + pulsante "Installa il gioco".
+(function(){
+ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+ const btn=document.getElementById('inst'),hint=document.getElementById('ihint');
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ if(standalone||!location.protocol.startsWith('http'))return;
+ let evt=null;
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();evt=e;btn.hidden=false});
+ window.addEventListener('appinstalled',()=>{evt=null;btn.hidden=true;hint.hidden=true});
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios)btn.hidden=false;
+ btn.addEventListener('click',async()=>{
+  if(evt){evt.prompt();const r=await evt.userChoice.catch(()=>null);evt=null;if(r&&r.outcome==='accepted')btn.hidden=true;return}
+  hint.hidden=!hint.hidden;
+  hint.innerHTML=ios
+   ?'<b>Su iPhone / iPad</b>: apri questa pagina con <b>Safari</b>, tocca il pulsante <b>Condividi</b> (il quadrato con la freccia in su) e poi <b>Aggiungi alla schermata Home</b>.'
+   :'Dal menu del browser scegli <b>Installa app</b> oppure <b>Aggiungi a schermata Home</b>.';
+ });
+})();
 </script>
 </body>
 </html>
