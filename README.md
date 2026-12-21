@@ -13,6 +13,7 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 - Tabellone con 9 stanze, corridoi, porte e passaggi segreti
 - 6 sospettati, 6 armi e 9 stanze, con le regole classiche del genere: dadi, ipotesi, smentite e accusa finale
 - **Multigiocatore online** da 3 a 6 giocatori, ognuno dal proprio dispositivo, con un codice partita di 5 lettere
+- **Funziona anche tra reti diverse**: ognuno può usare i propri dati (4G/5G) o una Wi-Fi diversa
 - Le carte restano segrete: ognuno vede solo le proprie
 - **Giocatori del computer** per riempire i posti liberi. Ragionano sulle ipotesi degli altri e accusano solo quando sono sicuri
 - Taccuino dell'investigatore che si aggiorna da solo, con segni personali (✗ ? ✓). Si azzera a ogni nuova partita e compare anche nelle finestre di ipotesi e accusa
@@ -32,6 +33,7 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 
 **Cose da sapere**
 - La partita gira sul dispositivo di chi l'ha creata: **deve tenere la pagina aperta** fino alla fine.
+- Non serve stare sulla stessa Wi-Fi. Se il collegamento diretto non riesce (succede spesso con i dati del telefono), dopo qualche secondo il gioco passa da solo al **ponte**: entrare richiede circa 4 secondi in più, poi si gioca normalmente.
 - Se un giocatore perde la connessione, il computer gioca al posto suo. Può rientrare ricaricando la pagina con **lo stesso nome e lo stesso codice**.
 
 ## Installare il gioco come app
@@ -55,9 +57,10 @@ Le regole complete sono nel gioco, con il pulsante **Come si gioca**.
 
 ## Come funziona
 
-- **File:** il gioco (HTML, CSS e JavaScript) sta tutto in `index.html`. `manifest.webmanifest` e `sw.js` lo rendono installabile; `icons` contiene le icone, `fonts` i caratteri e `lib` la libreria PeerJS.
+- **File:** il gioco (HTML, CSS e JavaScript) sta tutto in `index.html`. `manifest.webmanifest` e `sw.js` lo rendono installabile; `icons` contiene le icone, `fonts` i caratteri e `lib` la libreria PeerJS e il ponte per reti diverse.
 - **Service worker:** salva i file sul dispositivo. Scarica sempre la versione più recente quando c'è internet e usa quella salvata quando sei offline.
 - **Connessione tra giocatori:** usa [PeerJS](https://peerjs.com/) (v1.5.4, inclusa in `lib/`). I dispositivi si collegano direttamente tra loro con WebRTC, e il server pubblico gratuito di PeerJS serve solo a farli trovare.
+- **Ponte per reti diverse:** con i dati mobili il collegamento diretto spesso è bloccato dall'operatore. In quel caso i messaggi passano da un server MQTT pubblico e gratuito (`broker.emqx.io`, oppure `broker.hivemq.com` se il primo non risponde). Sono **cifrati da un capo all'altro** (ECDH + AES-GCM): il server vede solo dati illeggibili, quindi le carte restano segrete. Il codice è in `lib/ponte.js`.
 - **Architettura:** il dispositivo di chi crea la partita fa da "arbitro". Tiene la soluzione e le carte di tutti, applica le regole, muove i giocatori del computer e manda a ogni giocatore solo le informazioni che può vedere.
 - **Salvataggi locali:** il nome, i segni del taccuino e la scelta del suono restano salvati nel browser (`localStorage`). I segni del taccuino sono legati alla partita: se ricarichi la pagina restano, con una nuova partita si azzerano.
 - **Suoni:** sono generati dal browser (Web Audio), senza file audio. Sul telefono c'è anche una breve vibrazione.

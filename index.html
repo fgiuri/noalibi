@@ -219,6 +219,7 @@ tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
 
 
 <script src="lib/peerjs.min.js"></script>
+<script src="lib/ponte.js"></script>
 <script>
 {
 /* ================= dati ================= */
@@ -274,20 +275,29 @@ function myName(){const v=$('nm').value.trim().slice(0,16);if(v)lsSet('vc-name',
 
 function makeCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[rnd(a.length)];return s}
 
+const PEER_OPTS=(window.VC_CONFIG&&window.VC_CONFIG.peer)||{};
 function startHost(){
  const name=myName()||'Host';
  NET.role='host';NET.myUid=newUid();
  LOBBY={seats:[{uid:NET.myUid,name,sid:SUS[0].id,kind:'host'}],net:'connecting'};
  showLobby();
- if(typeof Peer==='undefined'){LOBBY.net='off';showLobby();return}
+ // 1) collegamento diretto (PeerJS): sceglie anche un codice libero
+ // 2) "ponte" cifrato su server MQTT pubblici, per chi è su un'altra rete (4G/5G)
+ let finito=false;
+ const conCodice=(code,peer)=>{if(finito)return;finito=true;NET.code=code;if(peer)NET.peer=peer;
+  if(peer)LOBBY.net='on';showLobby();
+  if(!window.Ponte||!Ponte.disponibile){if(!peer){LOBBY.net='off';showLobby()}return}
+  Ponte.ospita(code,c=>hostConn(c)).then(n=>{NET.ponte=n>0;if(n>0)LOBBY.net='on';else if(!peer)LOBBY.net='off';showLobby()}).catch(()=>{if(!peer){LOBBY.net='off';showLobby()}})};
+ if(typeof Peer==='undefined'){conCodice(makeCode(),null);return}
  const tryOpen=(n)=>{
   const code=makeCode();let p;
-  try{p=new Peer(PREFIX+code)}catch(e){LOBBY.net='off';showLobby();return}
-  p.on('open',()=>{NET.peer=p;NET.code=code;LOBBY.net='on';showLobby()});
-  p.on('error',e=>{if(e.type==='unavailable-id'&&n<4){p.destroy();tryOpen(n+1)}else if(!NET.code){LOBBY.net='off';showLobby()}});
+  try{p=new Peer(PREFIX+code,PEER_OPTS)}catch(e){conCodice(code,null);return}
+  p.on('open',()=>conCodice(code,p));
+  p.on('error',e=>{if(e.type==='unavailable-id'&&n<4&&!finito){p.destroy();tryOpen(n+1)}else if(!finito){try{p.destroy()}catch(_){}conCodice(code,null)}});
   p.on('connection',c=>hostConn(c));
  };
- tryOpen(0)}
+ tryOpen(0);
+ setTimeout(()=>{if(!finito)conCodice(makeCode(),null)},6000)}
 
 function hostConn(c){
  c.on('data',m=>hostMsg(c,m));
@@ -327,17 +337,30 @@ function startClient(){
  const name=myName();const code=$('cd').value.trim().toUpperCase();
  if(!name){st0('Scrivi il tuo nome.',1);return}
  if(code.length!==5){st0('Il codice ha 5 caratteri.',1);return}
- if(typeof Peer==='undefined'){st0('Il gioco online non è disponibile qui: apri la pagina dal sito (es. GitHub Pages).',1);return}
+ if(NET.role==='client'&&!NET.failed)return;
+ const haPeer=typeof Peer!=='undefined',haPonte=!!(window.Ponte&&Ponte.disponibile);
+ if(!haPeer&&!haPonte){st0('Il gioco online non è disponibile qui: apri la pagina dal sito (es. GitHub Pages).',1);return}
  st0('Mi collego…');
- let p;try{p=new Peer()}catch(e){st0('Connessione non disponibile in questa pagina.',1);return}
- NET.role='client';NET.peer=p;NET.code=code;
- p.on('error',e=>{st0(e.type==='peer-unavailable'?'Nessuna partita con questo codice.':'Errore di connessione ('+e.type+').',1);if(!V&&!CL)NET.role=null});
- p.on('open',()=>{
-  const c=p.connect(PREFIX+code,{reliable:true});NET.host=c;
-  c.on('open',()=>c.send({type:'join',name}));
-  c.on('data',clientMsg);
-  c.on('close',()=>{lostHost()})})}
+ NET.role='client';NET.code=code;NET.failed=false;
+ let scelto=false,ponteAvviato=false,nessunaPartita=false,diretto=haPeer?'prova':'no',ponte=haPonte?'attesa':'no';
+ const usa=(c,via)=>{if(scelto){try{c.close()}catch(_){}return}scelto=true;NET.host=c;NET.via=via;
+  c.on('data',clientMsg);c.on('close',()=>{if(NET.host===c)lostHost()});
+  st0(via==='ponte'?'Collegato tramite il ponte (reti diverse). Entro…':'Collegato. Entro…');c.send({type:'join',name})};
+ const fallito=()=>{if(scelto||diretto==='prova'||ponte==='prova'||ponte==='attesa')return;
+  NET.role=null;NET.failed=true;
+  st0(nessunaPartita&&ponte==='no'?'Nessuna partita con questo codice.':'Non riesco a trovare la partita '+code+'. Controlla il codice e che chi l\'ha creata abbia la pagina aperta, poi riprova.',1)};
+ const avviaPonte=()=>{if(ponteAvviato||scelto||!haPonte)return;ponteAvviato=true;ponte='prova';
+  if(!scelto)st0('Il collegamento diretto non risponde: provo con il ponte per reti diverse…');
+  Ponte.entra(code,{stop:()=>scelto}).then(c=>{if(c)usa(c,'ponte');ponte='fine';fallito()}).catch(()=>{ponte='fine';fallito()})};
+ if(haPeer){
+  let p;try{p=new Peer(PEER_OPTS)}catch(e){diretto='fine';avviaPonte();return}
+  NET.peer=p;
+  p.on('error',e=>{if(e.type==='peer-unavailable')nessunaPartita=true;diretto='fine';avviaPonte();fallito()});
+  p.on('open',()=>{const c=p.connect(PREFIX+code,{reliable:true});c.on('open',()=>usa(c,'diretto'))})}
+ else diretto='fine';
+ if(haPonte)setTimeout(avviaPonte,haPeer?4000:0)}
 
+window.addEventListener('pagehide',()=>{try{if(NET.role==='client'&&NET.host)NET.host.close()}catch(_){}});
 function lostHost(){
  if(V&&V.over)return;
  modalQ({key:'lost',html:`<h2>Connessione persa</h2><p>Il collegamento con chi ha creato la partita si è interrotto. Ricarica la pagina e rientra con lo stesso nome e codice.</p>`,btns:[{t:'Ok',c:'pri',v:1}]})}
@@ -577,7 +600,7 @@ function drawSnd(){const b=$('snd');b.textContent=SND?'🔊':'🔇';b.setAttribu
 $('snd').addEventListener('click',()=>{SND=!SND;lsSet('vc-sound',SND?'1':'0');drawSnd();if(SND)tone([[660,.15]],'triangle')});
 drawSnd();
 // per i test: window.__vc
-window.__vc={get V(){return V},get NOTES(){return NOTES},get gid(){return NOTES_GID},draw:()=>draw(),openSuggest:()=>openSuggest(),SUS,WEP,ROOMS,suoni:[]};
+window.__vc={get V(){return V},get via(){return NET.via},get net(){return NET},get NOTES(){return NOTES},get gid(){return NOTES_GID},draw:()=>draw(),openSuggest:()=>openSuggest(),SUS,WEP,ROOMS,suoni:[]};
 /* ---------- taccuino nelle finestre ---------- */
 function miniNote(groups){
  const row=(id,sel)=>{const k=V.known[id],m=NOTES[id]||'';return `<div class="nr ${k||m==='✗'?'x':''}"><button class="pk" type="button" data-pk="${sel}:${id}">${nm(id)}</button><small>${k?esc(k):''}</small><button type="button" data-n="${id}" aria-label="Segna ${nm(id)}">${m||'·'}</button></div>`};
