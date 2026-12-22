@@ -98,6 +98,10 @@ aside{display:flex;flex-direction:column;gap:14px}
 #ntab td.k{color:var(--mute);font-size:13px}
 #ntab button{min-height:34px;width:44px;padding:0}
 tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
+#gcode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px;padding:8px 10px;background:#0d1a1c;border-radius:10px}
+#gcode span{color:var(--mute);font-size:13px}
+#gcode b{font-family:Limelight,serif;font-weight:400;font-size:24px;letter-spacing:.08em;color:var(--brass)}
+#gcode button{margin-left:auto;min-height:36px;padding:4px 12px;font-size:14px}
 .players{display:flex;flex-direction:column;gap:6px;font-size:14px}
 .players .on{color:var(--brass)}.players .out{opacity:.45;text-decoration:line-through}
 #modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:50}
@@ -155,7 +159,7 @@ tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
 <aside>
 <div class="card" id="turn"></div>
 <div class="card"><h3>Le tue carte</h3><div class="hand" id="hand"></div></div>
-<div class="card"><h3>Giocatori</h3><div class="players" id="plist"></div></div>
+<div class="card"><h3>Giocatori</h3><div id="gcode" hidden></div><div class="players" id="plist"></div></div>
 <div class="card"><h3>Cronaca</h3><div id="log"></div></div>
 <div class="card"><h3>Taccuino</h3><p style="margin:0;color:var(--mute);font-size:13px">Tocca il pulsante per segnare: ✗ escluso, ? sospetto, ✓ certo.</p><table id="ntab"></table></div>
 <div class="card"><h3>Regole in breve</h3><div class="btns" style="margin:0 0 10px"><button data-rules>Regole complete</button></div><p style="margin:0;font-size:14px;color:var(--mute)">Una carta sospetto, una arma e una stanza sono nella busta. Tira i dadi e muoviti nei corridoi fino al numero ottenuto (niente diagonali, niente caselle occupate); per entrare in una stanza basta raggiungere una porta (bordo rosso). Dalle stanze d'angolo puoi usare il passaggio segreto al posto dei dadi. Entrato in una stanza fai un'ipotesi: sospettato e arma vengono spostati lì e i giocatori dopo di te, in ordine, devono mostrarti una carta che la smentisce. Chi viene spostato da un'ipotesi può farne una dalla stessa stanza al turno dopo. L'accusa si fa nel proprio turno, una sola volta: giusta vinci, sbagliata sei eliminato ma continui a mostrare carte.</p></div>
@@ -406,6 +410,9 @@ function showLobby(){
 $('room').addEventListener('change',e=>{const s=e.target.closest('[data-pick]');if(!s)return;
  if(NET.role==='host'){const seat=LOBBY.seats.find(x=>x.uid===s.dataset.pick);if(seat&&!LOBBY.seats.some(o=>o.sid===s.value))seat.sid=s.value;showLobby()}
  else NET.host&&NET.host.send({type:'pick',sid:s.value})});
+$('gcode').addEventListener('click',async e=>{const b=e.target.closest('[data-l=copy]');if(!b)return;
+ try{await navigator.clipboard.writeText(location.origin+location.pathname+'?p='+$('gcode').dataset.c);b.textContent='Link copiato'}catch(err){b.textContent='Usa il codice'}
+ setTimeout(()=>{b.textContent='Copia link'},2000)});
 $('room').addEventListener('click',async e=>{
  const rm=e.target.closest('[data-rm]');if(rm){LOBBY.seats=LOBBY.seats.filter(s=>s.uid!==rm.dataset.rm);showLobby();return}
  const b=e.target.closest('[data-l]');if(!b)return;
@@ -442,7 +449,9 @@ function newGame(){
  const sol={s:SUS[rnd(6)].id,w:WEP[rnd(6)].id,r:ROOMS[rnd(9)].id};
  const deck=shuffle(CARDS.map(c=>c.id).filter(id=>id!==sol.s&&id!==sol.w&&id!==sol.r));
  const players=seats.map(s=>({uid:s.uid,name:s.name,sid:s.sid,kind:s.kind,dc:false,cards:[],out:false,owner:{},notHas:{},clauses:[],shown:{}}));
- deck.forEach((c,i)=>players[i%players.length].cards.push(c));
+ // le carte in più vanno a rotazione: ogni partita si comincia a distribuire da un giocatore diverso
+ const np=players.length;let off=parseInt(lsGet('vc-deal'),10);if(!(off>=0))off=rnd(np);off%=np;lsSet('vc-deal',String(off+1));
+ deck.forEach((c,i)=>players[(i+off)%np].cards.push(c));
  players.forEach((P,i)=>{P.cards.forEach(c=>P.owner[c]=i);players.forEach((_,j)=>{if(j!==i)P.notHas[j]={}})});
  const pos={};SUS.forEach(s=>pos[s.id]={x:s.st[0],y:s.st[1]});
  const wr=shuffle(ROOMS.map(r=>r.id));const wpos={};WEP.forEach((w,i)=>wpos[w.id]=wr[i]);
@@ -655,6 +664,8 @@ function drawTurn(){
 
 function drawSide(){
  $('hand').innerHTML=V.cards.map(c=>`<span class="chip ${CN[c].t}">${nm(c)}</span>`).join('');
+ {const gc=$('gcode'),code=NET.role==='host'?(LOBBY&&LOBBY.net==='on'?NET.code:null):(NET.code||(CL&&CL.code));
+  gc.hidden=!code;if(code&&gc.dataset.c!==code){gc.dataset.c=code;gc.innerHTML=`<span>Codice partita</span><b>${esc(code)}</b>`+(location.protocol.startsWith('http')?`<button data-l="copy" type="button">Copia link</button>`:'')}}
  $('plist').innerHTML=V.players.map((P,i)=>{const s=sus(P.sid);return `<div class="who ${i===V.cur?'on':''} ${P.out?'out':''}"><span class="dot" style="background:${s.c}"></span>${esc(P.name)}${P.kind==='ai'?'':' · '+s.n}${i===V.me?' (tu)':''}${P.dc?' · disconnesso':''} · ${P.n} carte</div>`}).join('');
  $('log').innerHTML=V.log.map(l=>`<div class="${l.me?'me':''}">${l.t}</div>`).join('');
  const sec=(t,ids)=>`<tr><th colspan="3">${t}</th></tr>`+ids.map(id=>{const k=V.known[id],m=NOTES[id]||'';return `<tr class="${k||m==='✗'?'x':''}"><td>${nm(id)}</td><td class="k">${k?esc(k):''}</td><td><button data-n="${id}" aria-label="Segna ${nm(id)}">${m||'·'}</button></td></tr>`}).join('');

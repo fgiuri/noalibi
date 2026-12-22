@@ -1,6 +1,6 @@
 // Delitto a Villa Corvo — service worker: rende il gioco installabile e giocabile anche senza internet.
 // Cambia VERSIONE ogni volta che pubblichi modifiche, così telefoni e PC scaricano i file nuovi.
-const VERSIONE = 'vc-v3';
+const VERSIONE = 'vc-v4';
 const FILE = [
   './', './index.html', './manifest.webmanifest', './lib/peerjs.min.js', './lib/ponte.js',
   './fonts/limelight-latin.woff2', './fonts/limelight-latin-ext.woff2',

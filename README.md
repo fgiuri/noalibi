@@ -15,6 +15,8 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 - **Multigiocatore online** da 3 a 6 giocatori, ognuno dal proprio dispositivo, con un codice partita di 5 lettere
 - **Funziona anche tra reti diverse**: ognuno può usare i propri dati (4G/5G) o una Wi-Fi diversa
 - Le carte restano segrete: ognuno vede solo le proprie
+- Se le carte non si dividono in parti uguali, quelle in più vanno **a rotazione**: ogni partita tocca a giocatori diversi
+- Il **codice partita** resta visibile anche durante il gioco, con il pulsante per copiare il link
 - **Giocatori del computer** per riempire i posti liberi. Ragionano sulle ipotesi degli altri e accusano solo quando sono sicuri
 - Taccuino dell'investigatore che si aggiorna da solo, con segni personali (✗ ? ✓). Si azzera a ogni nuova partita e compare anche nelle finestre di ipotesi e accusa
 - **Avvisi sonori** (e vibrazione sul telefono) quando tocca a te e quando devi smentire. Si spengono con il pulsante 🔊 in alto
