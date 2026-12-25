@@ -36,7 +36,10 @@ Gioco investigativo da tavolo in stile giallo, da giocare nel browser **online c
 **Cose da sapere**
 - La partita gira sul dispositivo di chi l'ha creata: **deve tenere la pagina aperta** fino alla fine.
 - Non serve stare sulla stessa Wi-Fi. Se il collegamento diretto non riesce (succede spesso con i dati del telefono), dopo qualche secondo il gioco passa da solo al **ponte**: entrare richiede circa 4 secondi in più, poi si gioca normalmente.
-- Se un giocatore perde la connessione, il computer gioca al posto suo. Può rientrare ricaricando la pagina con **lo stesso nome e lo stesso codice**.
+- **Rientrare è sempre possibile**, anche a partita iniziata. Se riapri il gioco sullo stesso telefono rientri da solo, senza scrivere niente. Da un altro telefono basta scrivere **lo stesso nome** e il codice, che resta visibile nel riquadro *Giocatori*.
+- Se il telefono va in standby o cambi app, al ritorno il gioco **si ricollega da solo**. Chi è disconnesso ha 30 secondi per tornare, poi il computer gioca al posto suo finché non rientra.
+- Se chi ha creato la partita chiude il gioco, riaprendolo trova il pulsante **Riprendi la tua partita**: la partita riparte da dove era e gli altri si ricollegano da soli.
+- Durante la partita lo schermo resta acceso, dove il browser lo permette.
 
 ## Installare il gioco come app
 

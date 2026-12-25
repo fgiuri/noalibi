@@ -102,6 +102,9 @@ tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
 #gcode span{color:var(--mute);font-size:13px}
 #gcode b{font-family:Limelight,serif;font-weight:400;font-size:24px;letter-spacing:.08em;color:var(--brass)}
 #gcode button{margin-left:auto;min-height:36px;padding:4px 12px;font-size:14px}
+#netbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;background:#5a1e22;color:#fff;padding:8px 14px;font-size:14px;text-align:center}
+#netbar[hidden]{display:none}
+#netbar button{min-height:34px;padding:4px 12px;font-size:14px}
 .players{display:flex;flex-direction:column;gap:6px;font-size:14px}
 .players .on{color:var(--brass)}.players .out{opacity:.45;text-decoration:line-through}
 #modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:50}
@@ -142,8 +145,10 @@ tr.x td:first-child{text-decoration:line-through;color:var(--mute)}
 <header><h1>Delitto a Villa Corvo</h1><p>Il conte Corvo è stato assassinato. Chi è stato, con quale arma e in quale stanza?</p><button class="hbtn" data-rules>Come si gioca</button><button id="snd" aria-label="Suono attivo" title="Suono">🔊</button><button id="inst" class="pri" hidden>Installa il gioco</button></header>
 <div id="ihint" class="card" hidden style="width:calc(100% - 32px);max-width:608px;margin:0 auto 12px;padding:12px 16px"></div>
 
+<div id="netbar" role="status" hidden></div>
 <section id="lobby">
  <div class="card" id="start">
+  <div id="resume" hidden></div>
   <h3>Gioca con gli amici</h3>
   <div class="field"><label for="nm">Il tuo nome</label><input id="nm" maxlength="16" autocomplete="nickname" placeholder="Es. Francesco"></div>
   <div class="btns"><button class="pri" id="host">Crea una partita</button><button data-rules>Leggi le regole</button></div>
@@ -280,60 +285,115 @@ function myName(){const v=$('nm').value.trim().slice(0,16);if(v)lsSet('vc-name',
 function makeCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[rnd(a.length)];return s}
 
 const PEER_OPTS=(window.VC_CONFIG&&window.VC_CONFIG.peer)||{};
-function startHost(){
+const newTok=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+function refreshHost(){if(G)render();else showLobby()}
+function hostPeer(p){
+ p.on('connection',c=>hostConn(c));
+ // se il telefono va in standby il server PeerJS ci perde: ci ricolleghiamo da soli
+ p.on('disconnected',()=>setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch(_){}},1500))}
+function startHost(resume){
  const name=myName()||'Host';
- NET.role='host';NET.myUid=newUid();
- LOBBY={seats:[{uid:NET.myUid,name,sid:SUS[0].id,kind:'host'}],net:'connecting'};
- showLobby();
- // 1) collegamento diretto (PeerJS): sceglie anche un codice libero
- // 2) "ponte" cifrato su server MQTT pubblici, per chi è su un'altra rete (4G/5G)
+ NET.role='host';
+ if(!resume){NET.myUid=newUid();lsSet('vc-host','');lsSet('vc-sess','');
+  LOBBY={seats:[{uid:NET.myUid,name,sid:SUS[0].id,kind:'host'}],net:'connecting'};showLobby()}
+ // 1) collegamento diretto (PeerJS)  2) "ponte" cifrato su server MQTT pubblici, per chi è su un'altra rete (4G/5G)
  let finito=false;
+ const ponte=code=>{
+  if(!window.Ponte||!Ponte.disponibile){if(LOBBY.net!=='on'){LOBBY.net='off';refreshHost()}return}
+  Ponte.ospita(code,c=>hostConn(c)).then(n=>{NET.ponte=n>0;if(n>0)LOBBY.net='on';else if(LOBBY.net!=='on')LOBBY.net='off';refreshHost()}).catch(()=>{if(LOBBY.net!=='on'){LOBBY.net='off';refreshHost()}})};
+ if(resume){ // stesso codice di prima
+  const code=resume;NET.code=code;ponte(code);
+  const apri=n=>{if(typeof Peer==='undefined')return;let p;try{p=new Peer(PREFIX+code,PEER_OPTS)}catch(e){return}
+   p.on('open',()=>{NET.peer=p;LOBBY.net='on';refreshHost()});
+   p.on('error',e=>{if(e.type==='unavailable-id'&&n<25){p.destroy();setTimeout(()=>apri(n+1),3000)}});
+   hostPeer(p)};
+  apri(0);return}
  const conCodice=(code,peer)=>{if(finito)return;finito=true;NET.code=code;if(peer)NET.peer=peer;
-  if(peer)LOBBY.net='on';showLobby();
-  if(!window.Ponte||!Ponte.disponibile){if(!peer){LOBBY.net='off';showLobby()}return}
-  Ponte.ospita(code,c=>hostConn(c)).then(n=>{NET.ponte=n>0;if(n>0)LOBBY.net='on';else if(!peer)LOBBY.net='off';showLobby()}).catch(()=>{if(!peer){LOBBY.net='off';showLobby()}})};
+  if(peer)LOBBY.net='on';showLobby();ponte(code)};
  if(typeof Peer==='undefined'){conCodice(makeCode(),null);return}
  const tryOpen=(n)=>{
   const code=makeCode();let p;
   try{p=new Peer(PREFIX+code,PEER_OPTS)}catch(e){conCodice(code,null);return}
   p.on('open',()=>conCodice(code,p));
   p.on('error',e=>{if(e.type==='unavailable-id'&&n<4&&!finito){p.destroy();tryOpen(n+1)}else if(!finito){try{p.destroy()}catch(_){}conCodice(code,null)}});
-  p.on('connection',c=>hostConn(c));
+  hostPeer(p);
  };
  tryOpen(0);
  setTimeout(()=>{if(!finito)conCodice(makeCode(),null)},6000)}
 
+/* salvataggio della partita sul telefono di chi la ospita: se la pagina si chiude, la si riprende */
+function saveHost(){if(NET.role!=='host'||!NET.code)return;
+ try{const o={code:NET.code,ts:Date.now(),myUid:NET.myUid,seats:LOBBY.seats};
+  if(G&&!G.busy)o.G=JSON.stringify(G,(k,v)=>k==='dcTimer'?undefined:v);else if(G){const old=JSON.parse(lsGet('vc-host')||'null');if(old&&old.G&&old.code===NET.code)o.G=old.G}
+  lsSet('vc-host',JSON.stringify(o))}catch(e){}}
+function resumeHost(snap){
+ NET.myUid=snap.myUid;LOBBY={seats:snap.seats,net:'connecting'};
+ G=snap.G?JSON.parse(snap.G):null;
+ if(!G)LOBBY.seats=LOBBY.seats.filter(s=>s.kind!=='remote');
+ startHost(snap.code);
+ if(!G){showLobby();return}
+ G.pending=null;G.busy=true;
+ G.players.forEach(P=>{if(P.kind==='remote'||P.dc){P.kind='remote';P.dc=true}});
+ addLog('Partita ripresa: aspetto qualche secondo che gli altri si ricolleghino.');render();
+ setTimeout(()=>{if(!G||G.over){if(G){G.busy=false;render()}return}
+  G.players.forEach((P,i)=>{if(P.kind==='remote'&&P.dc){P.kind='ai';addLog(esc(P.name)+' non è ancora tornato: gioca il computer al suo posto finché non rientra.')}});
+  G.busy=false;G.turnId--;runTurn()},15000)}
+
 function hostConn(c){
- c.on('data',m=>hostMsg(c,m));
+ c.last=Date.now();
+ c.on('data',m=>{c.last=Date.now();hostMsg(c,m)});
  c.on('close',()=>hostDrop(c));
  c.on('error',()=>hostDrop(c))}
 
 function hostMsg(c,m){
  if(!m||typeof m!=='object')return;
  if(m.type==='join'){
-  const name=String(m.name||'Amico').slice(0,16);
-  if(G){ // rientro in partita
-   const i=G.players.findIndex(p=>p.dc&&p.name.toLowerCase()===name.toLowerCase());
-   if(i<0){c.send({type:'err',t:'La partita è già iniziata.'});return}
-   const P=G.players[i];P.kind='remote';P.dc=false;NET.conns[P.uid]=c;c.uid=P.uid;
-   addLog(esc(P.name)+' è rientrato in partita.');c.send({type:'you',uid:P.uid});render();return}
+  const name=String(m.name||'Amico').trim().slice(0,16)||'Amico',tok=typeof m.tok==='string'?m.tok:'';
+  const same=x=>x.name.trim().toLowerCase()===name.toLowerCase();
+  const attach=x=>{const old=NET.conns[x.uid];NET.conns[x.uid]=c;c.uid=x.uid;if(old&&old!==c){try{old.close()}catch(_){}}};
+  if(G){ // rientro in partita: con il "biglietto" salvato sul telefono, oppure con lo stesso nome
+   let i=tok?G.players.findIndex(p=>p.tok&&p.tok===tok):-1;
+   if(i<0)i=G.players.findIndex(p=>(p.kind==='remote'||p.dc)&&same(p));
+   if(i<0){const nomi=G.players.filter(p=>p.kind==='remote'||p.dc).map(p=>p.name);
+    c.send({type:'err',t:'La partita è già iniziata. Per rientrare scrivi lo stesso nome di prima'+(nomi.length?' ('+nomi.join(', ')+')':'')+'.'});return}
+   const P=G.players[i];attach(P);if(!P.tok)P.tok=newTok();
+   const era=P.dc;P.kind='remote';P.dc=false;clearTimeout(P.dcTimer);
+   if(era)addLog(esc(P.name)+' è rientrato in partita.');
+   c.send({type:'you',uid:P.uid,tok:P.tok});render();return}
+  let s=tok?LOBBY.seats.find(x=>x.tok&&x.tok===tok):null;
+  if(!s)s=LOBBY.seats.find(x=>x.kind==='remote'&&same(x));
+  if(s){attach(s);c.send({type:'you',uid:s.uid,tok:s.tok});showLobby();return}
   if(LOBBY.seats.length>=6){c.send({type:'err',t:'La partita è piena (6 giocatori).'});return}
-  const uid=newUid();c.uid=uid;NET.conns[uid]=c;
-  LOBBY.seats.push({uid,name,sid:freeSid(),kind:'remote'});
-  c.send({type:'you',uid});showLobby();return}
- const uid=c.uid;if(!uid)return;
+  const uid=newUid();s={uid,name,sid:freeSid(),kind:'remote',tok:newTok()};c.uid=uid;NET.conns[uid]=c;
+  LOBBY.seats.push(s);
+  c.send({type:'you',uid,tok:s.tok});showLobby();return}
+ const uid=c.uid;if(!uid||NET.conns[uid]!==c)return;
  if(m.type==='pick'&&!G){const s=LOBBY.seats.find(s=>s.uid===uid);if(s&&SUS.some(x=>x.id===m.sid)&&!LOBBY.seats.some(o=>o.sid===m.sid))s.sid=m.sid;showLobby();return}
  if(m.type==='act'&&G&&m.a&&typeof m.a==='object'){const i=G.players.findIndex(p=>p.uid===uid);if(i>=0)act(i,m.a)}}
 
+// chi perde la connessione ha 30 secondi per tornare, poi gioca il computer al suo posto finché non rientra
+const GRAZIA=30000;
 function hostDrop(c){
  const uid=c.uid;if(!uid||NET.conns[uid]!==c)return;delete NET.conns[uid];
- if(!G){LOBBY.seats=LOBBY.seats.filter(s=>s.uid!==uid);showLobby();return}
+ if(!G){const s=LOBBY.seats.find(s=>s.uid===uid);
+  if(s){s.dcAt=Date.now();setTimeout(()=>{if(!G&&!NET.conns[uid]&&LOBBY.seats.includes(s)){LOBBY.seats=LOBBY.seats.filter(x=>x!==s);showLobby()}},GRAZIA)}
+  showLobby();return}
  const i=G.players.findIndex(p=>p.uid===uid);if(i<0)return;const P=G.players[i];
- if(P.kind!=='remote')return;
- P.kind='ai';P.dc=true;addLog(esc(P.name)+' si è disconnesso: gioca il computer al suo posto. Può rientrare con lo stesso nome e codice.');
- if(G.pending&&G.pending.pi===i&&NET.resolve){const r=NET.resolve;NET.resolve=null;const card=aiChoose(P,G.pending.options,G.pending.byi);G.pending=null;r(card)}
- if(!G.over&&G.cur===i&&!G.busy){G.busy=true;render();aiTurn(i).then(()=>{if(!G.over)endTurn()})}
- render()}
+ if(P.kind!=='remote'||P.dc)return;
+ P.dc=true;addLog(esc(P.name)+' ha perso la connessione: lo aspettiamo qualche secondo.');markDc(P,i);render()}
+function markDc(P,i){
+ clearTimeout(P.dcTimer);
+ P.dcTimer=setTimeout(()=>{if(!G||G.players[i]!==P||!P.dc||P.kind!=='remote')return;
+  P.kind='ai';addLog(esc(P.name)+' non è tornato: gioca il computer al suo posto finché non rientra con lo stesso nome e codice.');
+  if(G.pending&&G.pending.pi===i&&NET.resolve){const r=NET.resolve;NET.resolve=null;const card=aiChoose(P,G.pending.options,G.pending.byi);G.pending=null;r(card)}
+  if(!G.over&&G.cur===i&&!G.busy){G.busy=true;render();aiTurn(i).then(()=>{if(!G.over)endTurn()})}
+  render()},GRAZIA)}
+
+// battito: il telefono di chi ospita manda un segnale ogni 5 s e si accorge di chi non risponde più
+setInterval(()=>{if(NET.role!=='host')return;const now=Date.now(),gap=now-(NET.tick||now);NET.tick=now;
+ for(const uid in NET.conns){const c=NET.conns[uid];if(gap>12000)c.last=now;
+  try{if(c.open)c.send({type:'ping'})}catch(_){}
+  if(now-(c.last||now)>20000){hostDrop(c);try{c.close()}catch(_){}}}},5000);
 
 function freeSid(){const u=new Set(LOBBY.seats.map(s=>s.sid));return SUS.find(s=>!u.has(s.id)).id}
 
@@ -344,37 +404,70 @@ function startClient(){
  if(NET.role==='client'&&!NET.failed)return;
  const haPeer=typeof Peer!=='undefined',haPonte=!!(window.Ponte&&Ponte.disponibile);
  if(!haPeer&&!haPonte){st0('Il gioco online non è disponibile qui: apri la pagina dal sito (es. GitHub Pages).',1);return}
+ let sess=null;try{sess=JSON.parse(lsGet('vc-sess')||'null')}catch(e){}
+ NET.role='client';NET.code=code;NET.name=name;NET.failed=false;NET.tok=sess&&sess.code===code?sess.tok:'';
  st0('Mi collego…');
- NET.role='client';NET.code=code;NET.failed=false;
- let scelto=false,ponteAvviato=false,nessunaPartita=false,diretto=haPeer?'prova':'no',ponte=haPonte?'attesa':'no';
- const usa=(c,via)=>{if(scelto){try{c.close()}catch(_){}return}scelto=true;NET.host=c;NET.via=via;
-  c.on('data',clientMsg);c.on('close',()=>{if(NET.host===c)lostHost()});
-  st0(via==='ponte'?'Collegato tramite il ponte (reti diverse). Entro…':'Collegato. Entro…');c.send({type:'join',name})};
+ collega(st0,ok=>{if(!ok){NET.role=null;NET.failed=true}})}
+
+// prova il collegamento diretto, e dopo 4 s anche il ponte; il primo che risponde vince
+function collega(stato,fine){
+ const code=NET.code,haPeer=typeof Peer!=='undefined',haPonte=!!(window.Ponte&&Ponte.disponibile);
+ let scelto=false,ponteAvviato=false,nessunaPartita=false,diretto=haPeer?'prova':'no',ponte=haPonte?'attesa':'no',p=null;
+ const usa=(c,via)=>{if(scelto){try{c.close()}catch(_){}return}scelto=true;
+  const old=NET.host;NET.host=c;NET.via=via;NET.lastRx=Date.now();if(old&&old!==c){try{old.close()}catch(_){}}
+  if(NET.peer&&NET.peer!==p){try{NET.peer.destroy()}catch(_){}}NET.peer=p;
+  c.on('data',m=>{NET.lastRx=Date.now();clientMsg(m)});c.on('close',()=>{if(NET.host===c)lostHost()});
+  stato(via==='ponte'?'Collegato tramite il ponte (reti diverse). Entro…':'Collegato. Entro…');
+  c.send({type:'join',name:NET.name,tok:NET.tok||''});fine(true)};
  const fallito=()=>{if(scelto||diretto==='prova'||ponte==='prova'||ponte==='attesa')return;
-  NET.role=null;NET.failed=true;
-  st0(nessunaPartita&&ponte==='no'?'Nessuna partita con questo codice.':'Non riesco a trovare la partita '+code+'. Controlla il codice e che chi l\'ha creata abbia la pagina aperta, poi riprova.',1)};
+  if(p&&p!==NET.peer){try{p.destroy()}catch(_){}}
+  stato(nessunaPartita&&ponte==='no'?'Nessuna partita con questo codice.':'Non riesco a trovare la partita '+code+'. Controlla il codice e che chi l\'ha creata abbia la pagina aperta, poi riprova.',1);fine(false)};
  const avviaPonte=()=>{if(ponteAvviato||scelto||!haPonte)return;ponteAvviato=true;ponte='prova';
-  if(!scelto)st0('Il collegamento diretto non risponde: provo con il ponte per reti diverse…');
+  if(!scelto)stato('Il collegamento diretto non risponde: provo con il ponte per reti diverse…');
   Ponte.entra(code,{stop:()=>scelto}).then(c=>{if(c)usa(c,'ponte');ponte='fine';fallito()}).catch(()=>{ponte='fine';fallito()})};
  if(haPeer){
-  let p;try{p=new Peer(PEER_OPTS)}catch(e){diretto='fine';avviaPonte();return}
-  NET.peer=p;
-  p.on('error',e=>{if(e.type==='peer-unavailable')nessunaPartita=true;diretto='fine';avviaPonte();fallito()});
-  p.on('open',()=>{const c=p.connect(PREFIX+code,{reliable:true});c.on('open',()=>usa(c,'diretto'))})}
+  try{p=new Peer(PEER_OPTS)}catch(e){p=null;diretto='fine';avviaPonte()}
+  if(p){p.on('error',e=>{if(scelto)return;if(e.type==='peer-unavailable')nessunaPartita=true;diretto='fine';avviaPonte();fallito()});
+   p.on('open',()=>{const c=p.connect(PREFIX+code,{reliable:true});c.on('open',()=>usa(c,'diretto'))})}}
  else diretto='fine';
  if(haPonte)setTimeout(avviaPonte,haPeer?4000:0)}
 
-window.addEventListener('pagehide',()=>{try{if(NET.role==='client'&&NET.host)NET.host.close()}catch(_){}});
-function lostHost(){
- if(V&&V.over)return;
- modalQ({key:'lost',html:`<h2>Connessione persa</h2><p>Il collegamento con chi ha creato la partita si è interrotto. Ricarica la pagina e rientra con lo stesso nome e codice.</p>`,btns:[{t:'Ok',c:'pri',v:1}]})}
+/* ---------- riconnessione automatica (standby, cambio rete, app chiusa) ---------- */
+function netbar(t,btn){const b=$('netbar');if(!t){b.hidden=true;return}b.hidden=false;b.innerHTML=`<span>${t}</span>`+(btn?`<button type="button" data-rc>${btn}</button>`:'')}
+$('netbar').addEventListener('click',e=>{if(e.target.closest('[data-rc]')){NET.rcTry=0;riconnetti(true)}});
+function lostHost(){if(NET.role!=='client')return;NET.host=null;riconnetti()}
+function riconnetti(subito){
+ if(NET.role!=='client'||NET.rc)return;
+ if(document.hidden){NET.rcPending=true;return} // riprova appena torni sull'app
+ NET.rc=true;NET.rcTry=(NET.rcTry||0)+1;
+ netbar('Connessione persa: mi ricollego alla partita '+esc(NET.code)+'…');
+ setTimeout(()=>collega(()=>{},ok=>{NET.rc=false;
+  if(ok){NET.rcTry=0;netbar('');return}
+  if(NET.rcTry>=20){netbar('Non riesco a ricollegarmi: chi ha creato la partita forse ha chiuso il gioco o ha il telefono in standby.','Riprova');return}
+  netbar('Chi ha creato la partita non risponde (forse ha il telefono in standby). Riprovo tra poco…');
+  setTimeout(()=>riconnetti(),3000)}),subito?0:500)}
+// il client manda un segnale ogni 4 s; se da 15 s non arriva niente da chi ospita, si ricollega
+setInterval(()=>{if(NET.role!=='client'||!NET.host||NET.rc)return;
+ try{if(NET.host.open)NET.host.send({type:'ping'})}catch(_){}
+ if(Date.now()-(NET.lastRx||0)>15000){const c=NET.host;NET.host=null;try{c.close()}catch(_){}riconnetti(true)}},4000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;
+ if(NET.role==='client'){if(NET.rcPending){NET.rcPending=false;riconnetti(true)}
+  else if(NET.host&&!NET.rc){try{NET.host.send({type:'ping'})}catch(_){}
+   setTimeout(()=>{if(NET.host&&!NET.rc&&Date.now()-(NET.lastRx||0)>6000){const c=NET.host;NET.host=null;try{c.close()}catch(_){}riconnetti(true)}},5000)}}
+ tieniSveglio()});
+window.addEventListener('online',()=>{if(NET.role==='client'&&!NET.host)riconnetti(true)});
+window.addEventListener('pagehide',e=>{try{if(!e.persisted&&NET.role==='client'&&NET.host)NET.host.close()}catch(_){}});
+/* schermo sempre acceso durante la partita (dove il browser lo permette) */
+let WL=null;
+async function tieniSveglio(){try{if(!('wakeLock' in navigator)||document.hidden||document.querySelector('main').hidden)return;if(WL&&!WL.released)return;WL=await navigator.wakeLock.request('screen')}catch(e){}}
 
 function clientMsg(m){
  if(!m||typeof m!=='object')return;
- if(m.type==='err'){st0(m.t,1);return}
- if(m.type==='you'){NET.myUid=m.uid;return}
+ if(m.type==='err'){if(NET.host&&(V||CL)){netbar(esc(m.t))}else st0(m.t,1);return}
+ if(m.type==='ping')return;
+ if(m.type==='you'){NET.myUid=m.uid;if(m.tok){NET.tok=m.tok;lsSet('vc-sess',JSON.stringify({code:NET.code,name:NET.name,tok:m.tok,ts:Date.now()}))}return}
  if(m.type==='lobby'){CL=m;V=null;seenPop=0;sugShown=-1;showLobby();return}
- if(m.type==='view'){V=m.v;showGame();draw()}}
+ if(m.type==='view'){V=m.v;showGame();draw();if(Date.now()-(NET.sessTs||0)>60000){NET.sessTs=Date.now();try{const o=JSON.parse(lsGet('vc-sess')||'null');if(o){o.ts=Date.now();lsSet('vc-sess',JSON.stringify(o))}}catch(e){}}}}
 
 function send(m){if(NET.role==='host')act(V.me,m);else if(NET.host&&NET.host.open)NET.host.send({type:'act',a:m})}
 
@@ -405,7 +498,7 @@ function showLobby(){
  h+=`</div>`;
  if(isHost)h+=`<div class="btns"><button data-l="bot" ${seats.length>=6?'disabled':''}>Aggiungi giocatore computer</button><button class="pri" data-l="go" ${seats.length<3?'disabled':''}>Inizia la partita</button></div><p class="st">${seats.length<3?'Servono almeno 3 giocatori (puoi aggiungere il computer).':seats.length+' giocatori su 6.'}</p>`;
  R.innerHTML=h;
- if(isHost)broadcastLobby()}
+ if(isHost){broadcastLobby();saveHost()}}
 
 $('room').addEventListener('change',e=>{const s=e.target.closest('[data-pick]');if(!s)return;
  if(NET.role==='host'){const seat=LOBBY.seats.find(x=>x.uid===s.dataset.pick);if(seat&&!LOBBY.seats.some(o=>o.sid===s.value))seat.sid=s.value;showLobby()}
@@ -419,7 +512,7 @@ $('room').addEventListener('click',async e=>{
  if(b.dataset.l==='bot'){const sid=freeSid();LOBBY.seats.push({uid:newUid(),name:sus(sid).n,sid,kind:'ai'});showLobby()}
  if(b.dataset.l==='go')newGame();
  if(b.dataset.l==='copy'){try{await navigator.clipboard.writeText(location.origin+location.pathname+'?p='+NET.code);b.textContent='Link copiato'}catch(err){b.textContent='Copia non riuscita: usa il codice'}}});
-$('host').onclick=startHost;
+$('host').onclick=()=>startHost();
 $('join').onclick=startClient;
 $('cd').addEventListener('keydown',e=>{if(e.key==='Enter')startClient()});
 
@@ -448,7 +541,7 @@ function newGame(){
  const seats=LOBBY.seats.slice().sort((a,b)=>SUS.findIndex(s=>s.id===a.sid)-SUS.findIndex(s=>s.id===b.sid));
  const sol={s:SUS[rnd(6)].id,w:WEP[rnd(6)].id,r:ROOMS[rnd(9)].id};
  const deck=shuffle(CARDS.map(c=>c.id).filter(id=>id!==sol.s&&id!==sol.w&&id!==sol.r));
- const players=seats.map(s=>({uid:s.uid,name:s.name,sid:s.sid,kind:s.kind,dc:false,cards:[],out:false,owner:{},notHas:{},clauses:[],shown:{}}));
+ const players=seats.map(s=>({uid:s.uid,name:s.name,sid:s.sid,kind:s.kind,tok:s.tok,dc:false,cards:[],out:false,owner:{},notHas:{},clauses:[],shown:{}}));
  // le carte in più vanno a rotazione: ogni partita si comincia a distribuire da un giocatore diverso
  const np=players.length;let off=parseInt(lsGet('vc-deal'),10);if(!(off>=0))off=rnd(np);off%=np;lsSet('vc-deal',String(off+1));
  deck.forEach((c,i)=>players[(i+off)%np].cards.push(c));
@@ -457,6 +550,7 @@ function newGame(){
  const wr=shuffle(ROOMS.map(r=>r.id));const wpos={};WEP.forEach((w,i)=>wpos[w.id]=wr[i]);
  G={gid:Date.now().toString(36)+rnd(1e6).toString(36),players,sol,pos,wpos,cur:0,moved:{},turn:null,turnId:0,log:[],known:players.map(P=>{const k={};P.cards.forEach(c=>k[c]='Tua');return k}),popups:players.map(()=>[]),pid:0,pending:null,busy:false,over:false,winner:null};
  addLog('La partita comincia. Inizia '+esc(players[0].name)+'.');
+ players.forEach((P,i)=>{if(P.kind==='remote'&&!NET.conns[P.uid]){P.dc=true;markDc(P,i)}});
  runTurn()}
 
 function addLog(t,to){G.log.unshift({t,to:to??null});if(G.log.length>150)G.log.pop()}
@@ -474,7 +568,7 @@ function render(){
  for(let i=0;i<G.players.length;i++){const P=G.players[i];
   if(P.uid===NET.myUid){V=view(i);continue}
   if(P.kind==='remote'){const c=NET.conns[P.uid];if(c&&c.open)c.send({type:'view',v:view(i)})}}
- showGame();draw()}
+ showGame();draw();saveHost()}
 
 function advance(){G.cur=(G.cur+1)%G.players.length}
 async function runTurn(){
@@ -483,6 +577,7 @@ async function runTurn(){
  let guard=0;while(G.players[G.cur].out&&guard++<10)advance();
  const P=G.players[G.cur];G.turnId++;
  G.turn={rolled:false,moved:false,entered:null,suggested:false,dice:null,reach:null};
+ G.busy=false;saveHost();
  if(P.kind!=='ai'){G.busy=false;render();return}
  G.busy=true;render();await sleep(700);
  await aiTurn(G.cur);
@@ -620,7 +715,7 @@ M.addEventListener('change',e=>{if(e.target.tagName==='SELECT')markSel()});
 M.addEventListener('click',e=>{const p=e.target.closest('[data-pk]');if(!p)return;const [sel,id]=p.dataset.pk.split(':');const el=$(sel);if(el){el.value=id;markSel()}});
 let seenPop=0,sugShown=-1,modalOpen=null;const Q=[];
 
-function showGame(){$('lobby').hidden=true;document.querySelector('main').hidden=false}
+function showGame(){$('lobby').hidden=true;document.querySelector('main').hidden=false;tieniSveglio()}
 
 function draw(){
  if(!V)return;
@@ -721,6 +816,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!RU.hidden){RU.hidd
 /* avvio */
 $('nm').value=lsGet('vc-name')||'';
 const qp=new URLSearchParams(location.search).get('p');if(qp){$('cd').value=qp.toUpperCase().slice(0,5);st0('Scrivi il tuo nome e premi Entra.')}
+(function rientro(){const ORE6=6*3600e3,now=Date.now();let h=null,c=null;
+ try{h=JSON.parse(lsGet('vc-host')||'null')}catch(e){}try{c=JSON.parse(lsGet('vc-sess')||'null')}catch(e){}
+ const qc=qp&&qp.toUpperCase().slice(0,5);
+ const hOk=h&&h.code&&now-h.ts<ORE6&&(!qc||qc===h.code),cOk=c&&c.code&&c.tok&&now-c.ts<ORE6&&(!qc||qc===c.code);
+ if(hOk&&(!cOk||h.ts>=c.ts)){ // chi aveva creato la partita: un tocco per riprenderla
+  const R=$('resume');R.hidden=false;R.innerHTML=`<div class="btns" style="margin:0 0 14px"><button class="pri" id="resbtn">Riprendi la tua partita ${esc(h.code)}</button></div>`;
+  $('resbtn').onclick=()=>resumeHost(h);return}
+ if(cOk){$('nm').value=c.name;$('cd').value=c.code;st0('Rientro nella partita '+c.code+'…');startClient()}})();
 }
 </script>
 <script>
